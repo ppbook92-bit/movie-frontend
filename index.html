@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movie Engine AI</title>
+    <style>
+        body { background-color: #121212; color: #ffffff; font-family: system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; padding: 20px; box-sizing: border-box; }
+        h1 { font-size: 1.8rem; margin-bottom: 20px; text-align: center; }
+        input { width: 100%; max-width: 400px; padding: 15px; border-radius: 8px; border: 1px solid #333; background: #1e1e1e; color: white; margin-bottom: 15px; font-size: 1rem; }
+        button { width: 100%; max-width: 400px; padding: 15px; border-radius: 8px; border: none; background: #ffffff; color: #000000; font-weight: bold; font-size: 1rem; cursor: pointer; }
+        #responseBox { margin-top: 25px; text-align: center; max-width: 400px; line-height: 1.6; color: #b3b3b3; font-size: 0.95rem; }
+    </style>
+</head>
+<body>
+    <h1>What are you in the mood for?</h1>
+    <input type="text" id="userInput" placeholder="e.g., A dark sci-fi about memory loss...">
+    <button onclick="sendToEngine()">Map My Mind</button>
+    <div id="responseBox">AI is standing by...</div>
+
+    <script>
+        async function sendToEngine() {
+            const input = document.getElementById('userInput').value;
+            const button = document.querySelector('button');
+            const responseBox = document.getElementById('responseBox');
+            
+            if (!input) return;
+
+            button.innerText = "Analyzing...";
+            responseBox.innerText = "AI is mapping your psychological preferences...";
+            
+            // The Render connection logic will be injected here next
+        }
+    </script>
+</body>
+</html>
