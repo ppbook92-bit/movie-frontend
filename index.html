@@ -1,49 +1,55 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Movie Engine</title>
-<style>
-body { background-color: #121212; color: #ffffff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 20px; box-sizing: border-box; }
-h1 { font-size: 2rem; margin-bottom: 1.5rem; text-align: center; }
-input { width: 100%; max-width: 400px; padding: 14px; border-radius: 8px; border: 1px solid #333; background: #1e1e1e; color: #fff; margin-bottom: 1rem; font-size: 1rem; }
-button { width: 100%; max-width: 400px; padding: 14px; border-radius: 8px; border: none; background: #ffffff; color: #000000; font-weight: bold; cursor: pointer; font-size: 1rem; }
-#status { margin-top: 1.5rem; color: #aaaaaa; text-align: center; line-height: 1.5; }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movie Engine</title>
+    <style>
+        body { background-color: #121212; color: #ffffff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 20px; box-sizing: border-box; }
+        h1 { font-size: 2rem; margin-bottom: 1.5rem; text-align: center; }
+        input { width: 100%; max-width: 400px; padding: 14px; border-radius: 8px; border: 1px solid #333; background: #1e1e1e; color: #fff; margin-bottom: 1rem; font-size: 1rem; }
+        button { width: 100%; max-width: 400px; padding: 14px; border-radius: 8px; border: none; background: #ffffff; color: #000000; font-weight: bold; cursor: pointer; font-size: 1rem; }
+        #status { margin-top: 1.5rem; color: #aaaaaa; text-align: center; line-height: 1.5; }
+    </style>
 </head>
 <body>
-<h1>What are you in the mood for?</h1>
-<input type="text" id="userInput" placeholder="e.g., A dark sci-fi about memory loss...">
-<button id="mapButton">Map My Mind</button>
-<div id="status">AI is standing by...</div>
-<script>
-const button = document.getElementById('mapButton');
-const input = document.getElementById('userInput');
-const status = document.getElementById('status');
-button.addEventListener('click', async () => {
-const query = input.value.trim();
-if (!query) return;
-status.innerText = "Connecting to Engine...";
-status.style.color = "#ffffff";
-button.disabled = true;
-try {
-const response = await fetch('https://movie-backend-api-993j.onrender.com/chat', {
-method: 'POST',
-headers: { 'Content-Type': 'application/json' },
-body: JSON.stringify({ message: query })
-});
-if (!response.ok) throw new Error("Server rejected");
-const data = await response.json();
-status.innerHTML = &lt;strong&gt;Server says:&lt;/strong&gt;&lt;br&gt;&lt;br&gt;${data.reply || data.response || data.message || "Success, but no text."};
-status.style.color = "#4ade80";
-} catch (error) {
-status.innerText = "Wiring Error: Could not reach Render backend.";
-status.style.color = "#ff4444";
-} finally {
-button.disabled = false;
-}
-});
-</script>
+    <h1>What are you in the mood for?</h1>
+    <input type="text" id="userInput" placeholder="e.g., A dark sci-fi about memory loss...">
+    <button id="mapButton">Map My Mind</button>
+    <div id="status">AI is standing by...</div>
+
+    <script>
+        const button = document.getElementById('mapButton');
+        const input = document.getElementById('userInput');
+        const status = document.getElementById('status');
+
+        button.addEventListener('click', async () => {
+            const query = input.value.trim();
+            if (!query) return;
+
+            status.innerText = "Connecting to Engine...";
+            status.style.color = "#ffffff";
+            button.disabled = true;
+
+            try {
+                const response = await fetch('https://movie-backend-api-993j.onrender.com/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: query })
+                });
+
+                if (!response.ok) throw new Error("Server rejected");
+
+                const data = await response.json();
+                status.innerHTML = `<strong>Server says:</strong><br><br>${data.reply || data.response || data.message || "Success, but no text."}`;
+                status.style.color = "#4ade80";
+            } catch (error) {
+                status.innerText = "Wiring Error: Could not reach Render backend.";
+                status.style.color = "#ff4444";
+            } finally {
+                button.disabled = false;
+            }
+        });
+    </script>
 </body>
 </html>
