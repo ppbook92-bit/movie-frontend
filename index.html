@@ -29,7 +29,17 @@
             button.innerText = "Analyzing...";
             responseBox.innerText = "AI is mapping your psychological preferences...";
             
-            // The Render connection logic will be injected here next
+                        try {
+                const response = await fetch("https://movie-backend-api-982j.onrender.com/");
+                const text = await response.text();
+                
+                button.innerText = "System Wired";
+                responseBox.innerText = "Server says: " + text;
+            } catch (error) {
+                button.innerText = "Wiring Error";
+                responseBox.innerText = "Failed to reach the Render backend.";
+            }
+
         }
     </script>
 </body>
