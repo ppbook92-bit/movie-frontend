@@ -1,0 +1,16 @@
+{
+  "name": "Zoroo Engine",
+  "short_name": "Zoroo",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#0d1117",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/771/771221.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
