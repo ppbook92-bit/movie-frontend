@@ -30,7 +30,7 @@
     </header>
     
     <div id="chat-container">
-        <div class="message msg-ai">Drop a movie or anime you like, or tell me the exact vibe you are hunting for.</div>
+        <div class="message msg-ai">Drop a movie or anime you like, or tell me the exact psychological vibe you are hunting for.</div>
     </div>
     
     <div id="input-area">
@@ -39,16 +39,12 @@
     </div>
 
     <script>
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('sw.js');
-        }
+        if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
 
         let deferredPrompt;
         const installBtn = document.getElementById('installBtn');
         window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            deferredPrompt = e;
-            installBtn.style.display = 'block';
+            e.preventDefault(); deferredPrompt = e; installBtn.style.display = 'block';
         });
         installBtn.addEventListener('click', async () => {
             if (deferredPrompt) {
@@ -59,10 +55,14 @@
             }
         });
 
+        // Persistent Device License Key stored locally
+        let licenseKey = localStorage.getItem("watchworthy_license");
+        if (!licenseKey) {
+            licenseKey = "user_" + Math.random().toString(36).substring(2, 12);
+            localStorage.setItem("watchworthy_license", licenseKey);
+        }
+
         const BACKEND_URL = "https://movie-backend-api-993j.onrender.com/api/chat"; 
-        
-        // We now store the entire conversation so the AI has context
-        let fullConversation = ""; 
         const chat = document.getElementById("chat-container");
         const input = document.getElementById("userInput");
 
@@ -80,11 +80,8 @@
             addMessage(text, "user");
             input.value = "";
 
-            // Add user message to history
-            fullConversation += `User: ${text}\n`;
-
             const typingId = "typing-" + Date.now();
-            chat.innerHTML += `<div id="${typingId}" class="message msg-ai"><i>Thinking...</i></div>`;
+            chat.innerHTML += `<div id="${typingId}" class="message msg-ai"><i>Building psychological profile & fetching vault...</i></div>`;
             chat.scrollTop = chat.scrollHeight;
 
             try {
@@ -92,8 +89,8 @@
                     method: "POST", 
                     headers: { "Content-Type": "application/json" }, 
                     body: JSON.stringify({
-                        license_key: "beta-test-key",
-                        chat_history: fullConversation
+                        license_key: licenseKey,
+                        user_input: text
                     })
                 });
                 const data = await res.json();
@@ -101,8 +98,6 @@
 
                 if (data.status === "success") {
                     addMessage(data.data, "ai");
-                    // Add AI reply to history
-                    fullConversation += `Curator: ${data.data}\n`;
                 } else {
                     addMessage(`Error: ${data.message}`, "ai");
                 }
