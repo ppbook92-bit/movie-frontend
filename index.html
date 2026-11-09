@@ -11,8 +11,11 @@
         :root { --bg: #0d1117; --surface: #161b22; --primary: #00ffcc; --text: #c9d1d9; }
         body, html { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--text); font-family: sans-serif; }
         body { display: flex; flex-direction: column; position: fixed; width: 100%; top: 0; bottom: 0; }
-        header { padding: 16px; background: var(--surface); border-bottom: 1px solid #30363d; font-weight: bold; font-size: 1.2rem; color: white; display: flex; justify-content: center; align-items: center; position: relative; }
-        #installBtn { position: absolute; right: 15px; padding: 6px 12px; background: #238636; color: white; border: none; border-radius: 15px; font-weight: bold; font-size: 0.85rem; cursor: pointer; display: none; }
+        header { padding: 16px; background: var(--surface); border-bottom: 1px solid #30363d; font-weight: bold; font-size: 1.2rem; color: white; display: flex; justify-content: space-between; align-items: center; position: relative; }
+        .header-btns { display: flex; gap: 10px; }
+        .action-btn { padding: 6px 12px; border: none; border-radius: 15px; font-weight: bold; font-size: 0.85rem; cursor: pointer; }
+        #installBtn { background: #238636; color: white; display: none; }
+        #notifyBtn { background: var(--primary); color: black; display: none; }
         #chat-container { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 12px; }
         .message { max-width: 85%; padding: 12px 16px; border-radius: 12px; line-height: 1.4; word-wrap: break-word; }
         .msg-user { background: #238636; color: white; align-self: flex-end; border-bottom-right-radius: 0; }
@@ -26,7 +29,10 @@
 <body>
     <header>
         WatchWorthy
-        <button id="installBtn">Install App</button>
+        <div class="header-btns">
+            <button id="notifyBtn" class="action-btn" onclick="requestPush()">Daily Drops</button>
+            <button id="installBtn" class="action-btn">Install App</button>
+        </div>
     </header>
     
     <div id="chat-container">
@@ -34,12 +40,15 @@
     </div>
     
     <div id="input-area">
-        <input type="text" id="userInput" placeholder="Type here..." onkeypress="if(event.key === 'Enter') send()">
+        <input type="text" id="userInput" placeholder="Type 'next' for more, or a new vibe..." onkeypress="if(event.key === 'Enter') send()">
         <button class="send-btn" onclick="send()">Send</button>
     </div>
 
     <script>
-        if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
+        // 1. Service Worker & PWA Install
+        if ('serviceWorker' in navigator) { 
+            navigator.serviceWorker.register('sw.js'); 
+        }
 
         let deferredPrompt;
         const installBtn = document.getElementById('installBtn');
@@ -55,7 +64,22 @@
             }
         });
 
-        // Persistent Device License Key stored locally
+        // 2. Push Notification Permission
+        const notifyBtn = document.getElementById('notifyBtn');
+        if (window.Notification && Notification.permission === 'default') {
+            notifyBtn.style.display = 'block';
+        }
+        async function requestPush() {
+            const perm = await Notification.requestPermission();
+            if (perm === 'granted') {
+                notifyBtn.style.display = 'none';
+                addMessage("✅ Daily Drops enabled! You will be notified when your next block is ready.", "ai");
+            } else {
+                addMessage("❌ You blocked notifications. Enable them in your browser settings to get Daily Drops.", "ai");
+            }
+        }
+
+        // 3. Main Chat Logic
         let licenseKey = localStorage.getItem("watchworthy_license");
         if (!licenseKey) {
             licenseKey = "user_" + Math.random().toString(36).substring(2, 12);
@@ -74,14 +98,22 @@
             chat.scrollTop = chat.scrollHeight;
         }
 
+        function getCheckedMovies() {
+            const checkboxes = document.querySelectorAll('.watch-check:checked');
+            return Array.from(checkboxes).map(cb => cb.value);
+        }
+
         async function send() {
             const text = input.value.trim();
             if(!text) return;
+            
+            const checkedMoviesList = getCheckedMovies();
+            
             addMessage(text, "user");
             input.value = "";
 
             const typingId = "typing-" + Date.now();
-            chat.innerHTML += `<div id="${typingId}" class="message msg-ai"><i>Building psychological profile & fetching vault...</i></div>`;
+            chat.innerHTML += `<div id="${typingId}" class="message msg-ai"><i>Analyzing profile & updating vault...</i></div>`;
             chat.scrollTop = chat.scrollHeight;
 
             try {
@@ -90,7 +122,8 @@
                     headers: { "Content-Type": "application/json" }, 
                     body: JSON.stringify({
                         license_key: licenseKey,
-                        user_input: text
+                        user_input: text,
+                        checked_movies: checkedMoviesList
                     })
                 });
                 const data = await res.json();
