@@ -25,7 +25,7 @@
         input:focus { border-color: var(--primary); }
         button.send-btn { padding: 0 20px; background: var(--primary); color: black; border: none; border-radius: 20px; font-weight: bold; cursor: pointer; }
         
-        /* Styles for the movie recommendations returned by the backend */
+        /* Styles for the movie recommendations */
         .movie-block { margin-top: 10px; background: #21262d; padding: 10px; border-radius: 8px; border: 1px solid #30363d; }
         .movie-item { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid #30363d; }
         .movie-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
@@ -46,7 +46,7 @@
     </div>
     
     <div id="input-area">
-        <input type="text" id="userInput" placeholder="Type 'next' for more, or a new vibe..." onkeypress="if(event.key === 'Enter') send()">
+        <input type="text" id="userInput" placeholder="Type a movie or feeling..." onkeypress="if(event.key === 'Enter') send()">
         <button class="send-btn" onclick="send()">Send</button>
     </div>
 
@@ -92,7 +92,6 @@
             localStorage.setItem("watchworthy_license", licenseKey);
         }
 
-        // Exact backend URL from your setup
         const BACKEND_URL = "https://movie-backend-api-993j.onrender.com/api/chat"; 
         
         const chat = document.getElementById("chat-container");
@@ -115,7 +114,6 @@
             const text = input.value.trim();
             if(!text) return;
             
-            // Gather the watched movies right before sending
             const checkedMoviesList = getCheckedMovies();
             
             addMessage(text, "user");
@@ -149,7 +147,39 @@
                 const typingIndicator = document.getElementById(typingId);
                 if (typingIndicator) typingIndicator.remove();
                 addMessage("Connection error. Is the backend awake? (Make sure CORS is enabled in main.py)", "ai");
-                console.error("Fetch error:", e);
+            }
+        }
+
+        async function requestNextVault() {
+            const checkedMoviesList = getCheckedMovies();
+            
+            addMessage("Checking vault for the next drop...", "user");
+            
+            const typingId = "typing-" + Date.now();
+            chat.innerHTML += `<div id="${typingId}" class="message msg-ai"><i>Unlocking next drop...</i></div>`;
+            chat.scrollTop = chat.scrollHeight;
+
+            try {
+                const res = await fetch(BACKEND_URL, {
+                    method: "POST", 
+                    headers: { "Content-Type": "application/json" }, 
+                    body: JSON.stringify({
+                        license_key: licenseKey,
+                        user_input: "[NEXT_VAULT_PART]", // The hidden strict command
+                        checked_movies: checkedMoviesList
+                    })
+                });
+                const data = await res.json();
+                document.getElementById(typingId).remove();
+
+                if (data.status === "success") {
+                    addMessage(data.data, "ai");
+                } else {
+                    addMessage(`Error: ${data.message}`, "ai");
+                }
+            } catch (e) {
+                if (document.getElementById(typingId)) document.getElementById(typingId).remove();
+                addMessage("Connection error while fetching vault.", "ai");
             }
         }
     </script>
