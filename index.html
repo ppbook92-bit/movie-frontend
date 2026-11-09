@@ -24,6 +24,12 @@
         input { flex: 1; padding: 14px; border-radius: 20px; border: 1px solid #30363d; background: var(--surface); color: white; outline: none; font-size: 16px; }
         input:focus { border-color: var(--primary); }
         button.send-btn { padding: 0 20px; background: var(--primary); color: black; border: none; border-radius: 20px; font-weight: bold; cursor: pointer; }
+        
+        /* Styles for the movie recommendations returned by the backend */
+        .movie-block { margin-top: 10px; background: #21262d; padding: 10px; border-radius: 8px; border: 1px solid #30363d; }
+        .movie-item { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid #30363d; }
+        .movie-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+        .watch-check { width: 20px; height: 20px; cursor: pointer; accent-color: var(--primary); }
     </style>
 </head>
 <body>
@@ -47,7 +53,7 @@
     <script>
         // 1. Service Worker & PWA Install
         if ('serviceWorker' in navigator) { 
-            navigator.serviceWorker.register('sw.js'); 
+            navigator.serviceWorker.register('sw.js').catch(err => console.log('SW registration failed:', err));
         }
 
         let deferredPrompt;
@@ -79,14 +85,16 @@
             }
         }
 
-        // 3. Main Chat Logic
+        // 3. Main Chat Logic & Persistent License Key
         let licenseKey = localStorage.getItem("watchworthy_license");
         if (!licenseKey) {
-            licenseKey = "user_" + Math.random().toString(36).substring(2, 12);
+            licenseKey = "user_" + Math.random().toString(36).substring(2, 15);
             localStorage.setItem("watchworthy_license", licenseKey);
         }
 
+        // Exact backend URL from your setup
         const BACKEND_URL = "https://movie-backend-api-993j.onrender.com/api/chat"; 
+        
         const chat = document.getElementById("chat-container");
         const input = document.getElementById("userInput");
 
@@ -107,6 +115,7 @@
             const text = input.value.trim();
             if(!text) return;
             
+            // Gather the watched movies right before sending
             const checkedMoviesList = getCheckedMovies();
             
             addMessage(text, "user");
@@ -126,8 +135,10 @@
                         checked_movies: checkedMoviesList
                     })
                 });
+                
                 const data = await res.json();
-                document.getElementById(typingId).remove();
+                const typingIndicator = document.getElementById(typingId);
+                if (typingIndicator) typingIndicator.remove();
 
                 if (data.status === "success") {
                     addMessage(data.data, "ai");
@@ -135,8 +146,10 @@
                     addMessage(`Error: ${data.message}`, "ai");
                 }
             } catch (e) {
-                if (document.getElementById(typingId)) document.getElementById(typingId).remove();
-                addMessage("Connection error. Is the backend awake?", "ai");
+                const typingIndicator = document.getElementById(typingId);
+                if (typingIndicator) typingIndicator.remove();
+                addMessage("Connection error. Is the backend awake? (Make sure CORS is enabled in main.py)", "ai");
+                console.error("Fetch error:", e);
             }
         }
     </script>
