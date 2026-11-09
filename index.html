@@ -4,8 +4,6 @@
     <meta charset="UTF-8">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0d1117">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     
     <title>WatchWorthy</title>
@@ -13,11 +11,8 @@
         :root { --bg: #0d1117; --surface: #161b22; --primary: #00ffcc; --text: #c9d1d9; }
         body, html { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--text); font-family: sans-serif; }
         body { display: flex; flex-direction: column; position: fixed; width: 100%; top: 0; bottom: 0; }
-        
-        /* Updated Header with Install Button */
         header { padding: 16px; background: var(--surface); border-bottom: 1px solid #30363d; font-weight: bold; font-size: 1.2rem; color: white; display: flex; justify-content: center; align-items: center; position: relative; }
         #installBtn { position: absolute; right: 15px; padding: 6px 12px; background: #238636; color: white; border: none; border-radius: 15px; font-weight: bold; font-size: 0.85rem; cursor: pointer; display: none; }
-        
         #chat-container { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 12px; }
         .message { max-width: 85%; padding: 12px 16px; border-radius: 12px; line-height: 1.4; word-wrap: break-word; }
         .msg-user { background: #238636; color: white; align-self: flex-end; border-bottom-right-radius: 0; }
@@ -44,36 +39,30 @@
     </div>
 
     <script>
-        // 1. Service Worker Registration
         if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('sw.js').catch(err => console.log("SW failed:", err));
+            navigator.serviceWorker.register('sw.js');
         }
 
-        // 2. Manual App Install Logic
         let deferredPrompt;
         const installBtn = document.getElementById('installBtn');
-
         window.addEventListener('beforeinstallprompt', (e) => {
             e.preventDefault();
             deferredPrompt = e;
-            installBtn.style.display = 'block'; // Show button when phone says it's ready
+            installBtn.style.display = 'block';
         });
-
         installBtn.addEventListener('click', async () => {
             if (deferredPrompt) {
                 deferredPrompt.prompt();
                 const { outcome } = await deferredPrompt.userChoice;
-                if (outcome === 'accepted') {
-                    installBtn.style.display = 'none';
-                }
+                if (outcome === 'accepted') installBtn.style.display = 'none';
                 deferredPrompt = null;
             }
         });
 
-        // 3. Chat Logic
         const BACKEND_URL = "https://movie-backend-api-993j.onrender.com/api/chat"; 
-        let payload = { license_key: "beta-test-key", user_input: "", watched_movies: "", liked_traits: "" };
-        let step = 1;
+        
+        // We now store the entire conversation so the AI has context
+        let fullConversation = ""; 
         const chat = document.getElementById("chat-container");
         const input = document.getElementById("userInput");
 
@@ -91,9 +80,8 @@
             addMessage(text, "user");
             input.value = "";
 
-            if (step === 1) payload.user_input = text;
-            else if (step === 2) payload.watched_movies = text;
-            else if (step === 3) payload.liked_traits = text;
+            // Add user message to history
+            fullConversation += `User: ${text}\n`;
 
             const typingId = "typing-" + Date.now();
             chat.innerHTML += `<div id="${typingId}" class="message msg-ai"><i>Thinking...</i></div>`;
@@ -101,17 +89,22 @@
 
             try {
                 const res = await fetch(BACKEND_URL, {
-                    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+                    method: "POST", 
+                    headers: { "Content-Type": "application/json" }, 
+                    body: JSON.stringify({
+                        license_key: "beta-test-key",
+                        chat_history: fullConversation
+                    })
                 });
                 const data = await res.json();
                 document.getElementById(typingId).remove();
 
-                if (data.status === "intercept") {
-                    addMessage(data.message, "ai");
-                    if (data.skip_to_step) { step = data.skip_to_step; payload.watched_movies = payload.user_input; } 
-                    else { step++; }
-                } else if (data.status === "success") {
+                if (data.status === "success") {
                     addMessage(data.data, "ai");
+                    // Add AI reply to history
+                    fullConversation += `Curator: ${data.data}\n`;
+                } else {
+                    addMessage(`Error: ${data.message}`, "ai");
                 }
             } catch (e) {
                 if (document.getElementById(typingId)) document.getElementById(typingId).remove();
