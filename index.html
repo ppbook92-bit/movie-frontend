@@ -1,47 +1,67 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Curator Test</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Curator Engine</title>
     <style>
-        body { background: #0f0f0f; color: #00ffcc; font-family: monospace; padding: 20px; }
-        #chat { border: 1px solid #333; padding: 10px; height: 400px; overflow-y: auto; margin-bottom: 10px; }
-        input { width: 70%; padding: 10px; background: #111; color: white; border: 1px solid #333; }
-        button { padding: 10px 20px; background: #00ffcc; color: black; font-weight: bold; border: none; cursor: pointer; }
+        :root { --bg: #0d1117; --surface: #161b22; --primary: #00ffcc; --text: #c9d1d9; }
+        body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100vh; }
+        header { padding: 18px; text-align: center; border-bottom: 1px solid #30363d; background: var(--surface); font-weight: 600; font-size: 1.1rem; letter-spacing: 0.5px; color: white;}
+        #chat-container { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+        .message { max-width: 75%; padding: 14px 18px; border-radius: 14px; line-height: 1.5; font-size: 0.95rem; animation: fadeIn 0.3s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .msg-user { background: #238636; color: white; align-self: flex-end; border-bottom-right-radius: 4px; }
+        .msg-ai { background: var(--surface); color: var(--text); align-self: flex-start; border-bottom-left-radius: 4px; border: 1px solid #30363d; }
+        #input-area { padding: 15px 20px; background: var(--bg); border-top: 1px solid #30363d; display: flex; gap: 12px; align-items: center; }
+        input { flex: 1; padding: 14px 16px; border-radius: 25px; border: 1px solid #30363d; background: var(--surface); color: white; outline: none; font-size: 1rem; transition: border 0.2s; }
+        input:focus { border-color: var(--primary); }
+        button { padding: 12px 24px; background: var(--primary); color: #0d1117; border: none; border-radius: 25px; font-weight: bold; cursor: pointer; transition: opacity 0.2s; font-size: 1rem; }
+        button:hover { opacity: 0.8; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
     </style>
 </head>
 <body>
-    <h2>Micro-SaaS Engine Test</h2>
-    <div id="chat"></div>
-    <input type="text" id="userInput" placeholder="Talk to the engine...">
-    <button onclick="send()">Send</button>
+    <header>Curator Engine</header>
+    <div id="chat-container">
+        <div class="message msg-ai">Drop a movie or anime you like, or tell me the exact vibe you are hunting for.</div>
+    </div>
+    <div id="input-area">
+        <input type="text" id="userInput" placeholder="Type here..." onkeypress="handleEnter(event)">
+        <button onclick="send()">Send</button>
+    </div>
 
     <script>
-        // URL is permanently locked in here
         const BACKEND_URL = "https://movie-backend-api-993j.onrender.com/api/chat"; 
         
-        let payload = {
-            license_key: "beta-test-key", 
-            user_input: "",
-            watched_movies: "",
-            liked_traits: ""
-        };
-        
+        let payload = { license_key: "beta-test-key", user_input: "", watched_movies: "", liked_traits: "" };
         let step = 1;
-        const chat = document.getElementById("chat");
+        const chat = document.getElementById("chat-container");
         const input = document.getElementById("userInput");
 
+        function handleEnter(e) { if (e.key === 'Enter') send(); }
+
+        function addMessage(text, sender) {
+            const div = document.createElement("div");
+            div.className = `message msg-${sender}`;
+            div.innerHTML = text;
+            chat.appendChild(div);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
         async function send() {
-            const text = input.value;
+            const text = input.value.trim();
             if(!text) return;
             
-            chat.innerHTML += `<p><b>You:</b> ${text}</p>`;
+            addMessage(text, "user");
             input.value = "";
 
             if (step === 1) payload.user_input = text;
-            if (step === 2) payload.watched_movies = text;
-            if (step === 3) payload.liked_traits = text;
+            else if (step === 2) payload.watched_movies = text;
+            else if (step === 3) payload.liked_traits = text;
 
-            chat.innerHTML += `<p><i>Processing...</i></p>`;
+            const typingId = "typing-" + Date.now();
+            chat.innerHTML += `<div id="${typingId}" class="message msg-ai"><i>Thinking...</i></div>`;
+            chat.scrollTop = chat.scrollHeight;
 
             try {
                 const res = await fetch(BACKEND_URL, {
@@ -51,24 +71,26 @@
                 });
                 
                 const data = await res.json();
-
-                // Remove the "Processing..." text
-                chat.removeChild(chat.lastElementChild);
+                document.getElementById(typingId).remove();
 
                 if (data.status === "intercept") {
-                    chat.innerHTML += `<p style="color: #ff9900;"><b>System:</b> ${data.message}</p>`;
-                    step++;
+                    addMessage(data.message, "ai");
+                    // Smart skip: Backend tells frontend to jump to step 3 if a movie was named
+                    if (data.skip_to_step) {
+                        step = data.skip_to_step;
+                        payload.watched_movies = payload.user_input; // Auto-fills the watched_movies variable
+                    } else {
+                        step++;
+                    }
                 } else if (data.status === "success") {
-                    chat.innerHTML += `<p style="color: #00ffcc;"><b>Curator:</b><br>${data.data}</p>`;
+                    addMessage(data.data, "ai");
                 } else {
-                    chat.innerHTML += `<p style="color: red;"><b>Error:</b> ${data.message}</p>`;
+                    addMessage(`Error: ${data.message}`, "ai");
                 }
             } catch (e) {
-                chat.innerHTML += `<p style="color: red;"><b>Error:</b> Could not reach backend.</p>`;
+                document.getElementById(typingId).remove();
+                addMessage("Connection error. Is the backend awake?", "ai");
             }
-            
-            // Auto-scroll to the bottom
-            chat.scrollTop = chat.scrollHeight;
         }
     </script>
 </body>
