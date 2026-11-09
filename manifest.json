@@ -1,7 +1,7 @@
 {
-  "name": "Zoroo Engine",
-  "short_name": "Zoroo",
-  "start_url": ".",
+  "name": "WatchWorthy",
+  "short_name": "WatchWorthy",
+  "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0d1117",
   "theme_color": "#0d1117",
