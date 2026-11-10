@@ -10,7 +10,7 @@
 </head>
 <body>
     <header>
-        WatchWorthy <span style="font-size: 10px; color: #00ffcc;">v2.1</span>
+        WatchWorthy <span style="font-size: 10px; color: #00ffcc;">v2.2</span>
         <div class="header-btns">
             <button id="notifyBtn" class="action-btn" onclick="requestPush()">Daily Drops</button>
             <button id="installBtn" class="action-btn">Install App</button>
@@ -30,7 +30,7 @@
         // 1. Service Worker & Auto-Cache Buster
         if ('serviceWorker' in navigator) { 
             navigator.serviceWorker.register('sw.js').then(reg => {
-                reg.update(); // Forces the Service Worker to check for new code
+                reg.update();
             }).catch(err => console.log('SW registration failed:', err));
         }
 
@@ -120,7 +120,21 @@
             return Array.from(checkboxes).map(cb => cb.value);
         }
 
-        // 4. SEQUENTIAL DUAL-ENGINE POSTER FETCHER
+        // Fast 3-second timeout wrapper so no API can ever freeze the⏳ box
+        async function fetchWithTimeout(url, ms = 3000) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), ms);
+            try {
+                const res = await fetch(url, { signal: controller.signal });
+                clearTimeout(timer);
+                return await res.json();
+            } catch (e) {
+                clearTimeout(timer);
+                return null;
+            }
+        }
+
+        // 4. TIMEOUT-PROOF DUAL-ENGINE POSTER FETCHER
         async function injectPosters() {
             const labels = document.querySelectorAll('.movie-card-label:not(.processed)');
             
@@ -131,16 +145,15 @@
                 const posterContainer = label.querySelector('.poster-container');
                 if (!textContentDiv || !posterContainer) continue;
                 
-                // Show a visual loading box immediately so we know the script is alive
                 posterContainer.innerHTML = `<div style="width:70px; height:100px; background:#161b22; border-radius:6px; border:1px solid #30363d; display:flex; align-items:center; justify-content:center; font-size:10px; color:#00ffcc; text-align:center;">⏳</div>`;
                 
                 let rawText = textContentDiv.innerText || textContentDiv.textContent;
-                let isAnime = /\[Anime\]/i.test(rawText);
+                let isMovieTag = /\[Movie\]/i.test(rawText);
                 
-                // Clean the [Movie] or [Anime] tag off the screen immediately
+                // Clean tags from UI
                 textContentDiv.innerHTML = textContentDiv.innerHTML.replace(/\[Movie\]|\[Anime\]/gi, '').trim();
                 
-                // Extract the clean title: look at bold tags first, or slice before (Year)
+                // Extract clean title
                 let cleanTitle = "";
                 const boldTag = textContentDiv.querySelector('b');
                 if (boldTag) {
@@ -157,47 +170,45 @@
                 
                 let imgUrl = "";
                 
-                // Helper functions for Jikan and Apple
+                // Engine A: Jikan (Anime)
                 async function fetchJikan(q) {
-                    try {
-                        const r = await fetch(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(q)}&limit=1`);
-                        const d = await r.json();
-                        if (d.data && d.data.length > 0) {
-                            return d.data[0].images.jpg.large_image_url || d.data[0].images.jpg.image_url;
-                        }
-                    } catch (e) { console.log("Jikan err:", e); }
+                    const d = await fetchWithTimeout(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(q)}&limit=1`, 3500);
+                    if (d && d.data && d.data.length > 0) {
+                        return d.data[0].images.jpg.large_image_url || d.data[0].images.jpg.image_url;
+                    }
                     return "";
                 }
 
-                async function fetchApple(q) {
-                    try {
-                        const r = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=movie&limit=1`);
-                        const d = await r.json();
-                        if (d.results && d.results.length > 0 && d.results[0].artworkUrl100) {
-                            return d.results[0].artworkUrl100.replace('100x100bb', '600x900bb');
-                        }
-                    } catch (e) { console.log("Apple err:", e); }
+                // Engine B: Apple iTunes (Movies) + TVMaze (Shows/Movies fallback)
+                async function fetchMoviesAndShows(q) {
+                    const d = await fetchWithTimeout(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=movie&limit=1`, 2500);
+                    if (d && d.results && d.results.length > 0 && d.results[0].artworkUrl100) {
+                        return d.results[0].artworkUrl100.replace('100x100bb', '600x900bb');
+                    }
+                    const tv = await fetchWithTimeout(`https://api.tvmaze.com/singlesearch/shows?q=${encodeURIComponent(q)}`, 2500);
+                    if (tv && tv.image) {
+                        return tv.image.original || tv.image.medium;
+                    }
                     return "";
                 }
 
-                // If tagged [Anime], check Jikan first; otherwise check Jikan then Apple
-                if (isAnime) {
-                    imgUrl = await fetchJikan(cleanTitle);
-                    if (!imgUrl) imgUrl = await fetchApple(cleanTitle);
-                } else {
-                    imgUrl = await fetchApple(cleanTitle);
+                // Unless explicitly tagged [Movie], check Jikan first (fast & CORS-friendly), then fallback
+                if (isMovieTag) {
+                    imgUrl = await fetchMoviesAndShows(cleanTitle);
                     if (!imgUrl) imgUrl = await fetchJikan(cleanTitle);
+                } else {
+                    imgUrl = await fetchJikan(cleanTitle);
+                    if (!imgUrl) imgUrl = await fetchMoviesAndShows(cleanTitle);
                 }
                 
-                // Render the final poster
                 if (imgUrl) {
                     posterContainer.innerHTML = `<img src="${imgUrl}" style="width:70px; height:100px; border-radius:6px; box-shadow: 0 4px 8px rgba(0,0,0,0.5); object-fit:cover; display:block;">`;
                 } else {
                     posterContainer.innerHTML = `<div style="width:70px; height:100px; background:#161b22; border-radius:6px; border: 1px dashed #30363d; display:flex; align-items:center; justify-content:center; font-size:10px; color:#8b949e; text-align:center; padding:4px;">No Poster</div>`;
                 }
                 
-                // Pause 350ms between items so Jikan's 3-requests-per-second rate limit never triggers
-                await new Promise(r => setTimeout(r, 350));
+                // 400ms pause so Jikan never rate-limits
+                await new Promise(r => setTimeout(r, 400));
             }
         }
 
