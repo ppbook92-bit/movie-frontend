@@ -10,7 +10,7 @@
 </head>
 <body>
     <header>
-        WatchWorthy <span style="font-size: 10px; color: #00ffcc;">v2.3</span>
+        WatchWorthy <span style="font-size: 10px; color: #00ffcc;">v2.5</span>
         <div class="header-btns">
             <button id="notifyBtn" class="action-btn" onclick="requestPush()">Daily Drops</button>
             <button id="installBtn" class="action-btn">Install App</button>
@@ -120,8 +120,7 @@
             return Array.from(checkboxes).map(cb => cb.value);
         }
 
-        // Fast timeout wrapper so no API can ever freeze the loop
-        async function fetchWithTimeout(url, ms = 3000) {
+        async function fetchWithTimeout(url, ms = 2500) {
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), ms);
             try {
@@ -134,30 +133,34 @@
             }
         }
 
-        // 4. LARGE-POSTER & SMART-FALLBACK FETCHER
+        // 4. LARGE CINEMA POSTER FETCHER (v2.5 - 135x195px)
         async function injectPosters() {
             const labels = document.querySelectorAll('.movie-card-label:not(.processed)');
-            
-            for (const label of labels) {
+            if (labels.length === 0) return;
+
+            // Prepare all containers with loading state instantly
+            labels.forEach(label => {
                 label.classList.add('processed');
-                label.style.gap = '14px';
-                label.style.padding = '12px';
-                
+                label.style.gap = '16px';
+                label.style.padding = '14px';
+                const posterContainer = label.querySelector('.poster-container');
+                if (posterContainer) {
+                    posterContainer.style.width = '135px';
+                    posterContainer.innerHTML = `<div style="width:135px; height:195px; background:#161b22; border-radius:8px; border:1px solid #30363d; display:flex; align-items:center; justify-content:center; font-size:14px; color:#00ffcc;">⏳</div>`;
+                }
+            });
+
+            // Process all 5 cards in parallel simultaneously using Promise.all
+            const promises = Array.from(labels).map(async (label) => {
                 const textContentDiv = label.querySelector('.movie-text-content');
                 const posterContainer = label.querySelector('.poster-container');
-                if (!textContentDiv || !posterContainer) continue;
-                
-                // Force cinema-sized poster container (115px wide by 165px tall)
-                posterContainer.style.width = '115px';
-                posterContainer.innerHTML = `<div style="width:115px; height:165px; background:#161b22; border-radius:8px; border:1px solid #30363d; display:flex; align-items:center; justify-content:center; font-size:14px; color:#00ffcc; text-align:center;">⏳</div>`;
+                if (!textContentDiv || !posterContainer) return;
                 
                 let rawText = textContentDiv.innerText || textContentDiv.textContent;
                 let isMovieTag = /\[Movie\]/i.test(rawText);
                 
-                // Clean tags from UI
                 textContentDiv.innerHTML = textContentDiv.innerHTML.replace(/\[Movie\]|\[Anime\]/gi, '').trim();
                 
-                // Extract clean title
                 let cleanTitle = "";
                 const boldTag = textContentDiv.querySelector('b');
                 if (boldTag) {
@@ -168,41 +171,28 @@
                 }
                 
                 if (!cleanTitle) {
-                    posterContainer.innerHTML = `<div style="width:115px; height:165px; background:#161b22; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:11px; color:#8b949e;">No Title</div>`;
-                    continue;
+                    posterContainer.innerHTML = `<div style="width:135px; height:195px; background:#161b22; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:11px; color:#8b949e;">No Title</div>`;
+                    return;
                 }
                 
-                // Create a shorter backup title (strips subtitles after ':' or '/') in case the full title is too wordy
                 let shortTitle = cleanTitle.split(/[:\/]/)[0].trim();
                 
-                // Engine A: Jikan (Anime)
                 async function fetchJikan(q) {
-                    const d = await fetchWithTimeout(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(q)}&limit=1`, 3500);
+                    const d = await fetchWithTimeout(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(q)}&limit=1`, 2500);
                     if (d && d.data && d.data.length > 0) {
                         return d.data[0].images.jpg.large_image_url || d.data[0].images.jpg.image_url;
                     }
                     return "";
                 }
 
-                // Engine B: Apple iTunes + TVMaze + Wikipedia Open API (Movies/Shows/Indie Fallback)
                 async function fetchMoviesAndShows(q) {
-                    // 1. Apple iTunes (600x900 HD)
-                    const d = await fetchWithTimeout(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=movie&limit=1`, 2500);
+                    const d = await fetchWithTimeout(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=movie&limit=1`, 2000);
                     if (d && d.results && d.results.length > 0 && d.results[0].artworkUrl100) {
                         return d.results[0].artworkUrl100.replace('100x100bb', '600x900bb');
                     }
-                    // 2. TVMaze (Series & International)
-                    const tv = await fetchWithTimeout(`https://api.tvmaze.com/singlesearch/shows?q=${encodeURIComponent(q)}`, 2500);
+                    const tv = await fetchWithTimeout(`https://api.tvmaze.com/singlesearch/shows?q=${encodeURIComponent(q)}`, 2000);
                     if (tv && tv.image) {
                         return tv.image.original || tv.image.medium;
-                    }
-                    // 3. Wikipedia Open API (Obscure/Indie films)
-                    const wiki = await fetchWithTimeout(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q + ' film')}&gsrlimit=1&prop=pageimages&pithumbsize=500&format=json&origin=*`, 2500);
-                    if (wiki && wiki.query && wiki.query.pages) {
-                        const pages = Object.values(wiki.query.pages);
-                        if (pages[0] && pages[0].thumbnail && pages[0].thumbnail.source) {
-                            return pages[0].thumbnail.source;
-                        }
                     }
                     return "";
                 }
@@ -219,21 +209,27 @@
                     return url;
                 }
 
-                // Try full title first; if it misses and has a colon/subtitle, retry with the short title
                 let imgUrl = await findBestPoster(cleanTitle);
-                if (!imgUrl && shortTitle && shortTitle.length > 2 && shortTitle !== cleanTitle) {
+                if (!imgUrl && shortTitle && shortTitle !== cleanTitle) {
                     imgUrl = await findBestPoster(shortTitle);
                 }
-                
-                if (imgUrl) {
-                    posterContainer.innerHTML = `<img src="${imgUrl}" style="width:115px; height:165px; border-radius:8px; box-shadow: 0 6px 14px rgba(0,0,0,0.6); object-fit:cover; display:block;">`;
-                } else {
-                    posterContainer.innerHTML = `<div style="width:115px; height:165px; background:#161b22; border-radius:8px; border: 1px dashed #30363d; display:flex; align-items:center; justify-content:center; font-size:11px; color:#8b949e; text-align:center; padding:6px;">No Poster</div>`;
+
+                // Fallback Google Link Card so "No Poster" text is completely eliminated
+                if (!imgUrl) {
+                    posterContainer.innerHTML = `
+                        <a href="https://www.google.com/search?q=${encodeURIComponent(cleanTitle + ' poster')}" target="_blank" style="text-decoration:none;">
+                            <div style="width:135px; height:195px; background:linear-gradient(135deg, #1f2937, #111827); border-radius:8px; border:1px solid #374151; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:10px;">
+                                <span style="font-size:28px; margin-bottom:8px;">🎬</span>
+                                <span style="font-size:11px; color:#00ffcc; font-weight:bold; line-height:1.3;">View on Google</span>
+                            </div>
+                        </a>`;
+                    return;
                 }
                 
-                // 400ms pause so Jikan never rate-limits
-                await new Promise(r => setTimeout(r, 400));
-            }
+                posterContainer.innerHTML = `<img src="${imgUrl}" style="width:135px; height:195px; border-radius:8px; box-shadow: 0 6px 14px rgba(0,0,0,0.6); object-fit:cover; display:block;">`;
+            });
+
+            await Promise.all(promises);
         }
 
         async function send() {
@@ -266,7 +262,7 @@
 
                 if (data.status === "success") {
                     addMessage(data.data, "ai");
-                    setTimeout(injectPosters, 100);
+                    setTimeout(injectPosters, 50);
                 } else {
                     addMessage(`Error: ${data.message}`, "ai");
                 }
@@ -301,7 +297,7 @@
 
                 if (data.status === "success") {
                     addMessage(data.data, "ai");
-                    setTimeout(injectPosters, 100);
+                    setTimeout(injectPosters, 50);
                 } else {
                     addMessage(`Error: ${data.message}`, "ai");
                 }
