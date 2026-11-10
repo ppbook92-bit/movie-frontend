@@ -3,10 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css">
-   <meta name="theme-color" content="#0d1117">
+    <link rel="stylesheet" href="style.css">
+    <meta name="theme-color" content="#0d1117">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    
     <title>WatchWorthy</title>
 </head>
 <body>
@@ -36,8 +35,11 @@
         let deferredPrompt;
         const installBtn = document.getElementById('installBtn');
         window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault(); deferredPrompt = e; installBtn.style.display = 'block';
+            e.preventDefault(); 
+            deferredPrompt = e; 
+            installBtn.style.display = 'block';
         });
+        
         installBtn.addEventListener('click', async () => {
             if (deferredPrompt) {
                 deferredPrompt.prompt();
@@ -47,18 +49,48 @@
             }
         });
 
-        // 2. Push Notification Permission
+        // 2. Web Push Key Converter & Notification Request
         const notifyBtn = document.getElementById('notifyBtn');
         if (window.Notification && Notification.permission === 'default') {
             notifyBtn.style.display = 'block';
         }
+
+        function urlBase64ToUint8Array(base64String) {
+            const padding = '='.repeat((4 - base64String.length % 4) % 4);
+            const base64 = (base64String + padding).replace(/\-/g, '+').replace(/_/g, '/');
+            const rawData = window.atob(base64);
+            const outputArray = new Uint8Array(rawData.length);
+            for (let i = 0; i < rawData.length; ++i) {
+                outputArray[i] = rawData.charCodeAt(i);
+            }
+            return outputArray;
+        }
+
         async function requestPush() {
             const perm = await Notification.requestPermission();
             if (perm === 'granted') {
                 notifyBtn.style.display = 'none';
-                addMessage("✅ Daily Drops enabled! You will be notified when your next block is ready.", "ai");
+                try {
+                    const publicVapidKey = 'BG3kWwugR7N0ZGBfmgV8lQ6rNkqpNy_FbdUokNjVx1e8y3yVsp2LZW9N0SvWzqmOL7-Jup781bKRp_gpqTiXVJQ';
+                    const reg = await navigator.serviceWorker.ready;
+                    
+                    const sub = await reg.pushManager.subscribe({
+                        userVisibleOnly: true,
+                        applicationServerKey: urlBase64ToUint8Array(publicVapidKey)
+                    });
+                    
+                    await fetch('https://movie-backend-api-993j.onrender.com/api/subscribe', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ license_key: licenseKey, subscription: sub })
+                    });
+                    
+                    addMessage("✅ Daily Drops enabled! Your phone is now securely linked to the vault.", "ai");
+                } catch (err) {
+                    addMessage("❌ Couldn't set up push notifications. " + err.message, "ai");
+                }
             } else {
-                addMessage("❌ You blocked notifications. Enable them in your browser settings to get Daily Drops.", "ai");
+                addMessage("❌ You blocked notifications. Enable them in your browser settings.", "ai");
             }
         }
 
@@ -70,7 +102,6 @@
         }
 
         const BACKEND_URL = "https://movie-backend-api-993j.onrender.com/api/chat"; 
-        
         const chat = document.getElementById("chat-container");
         const input = document.getElementById("userInput");
 
@@ -123,7 +154,7 @@
             } catch (e) {
                 const typingIndicator = document.getElementById(typingId);
                 if (typingIndicator) typingIndicator.remove();
-                addMessage("Connection error. Is the backend awake? (Make sure CORS is enabled in main.py)", "ai");
+                addMessage("Connection error. Is the backend awake?", "ai");
             }
         }
 
@@ -142,7 +173,7 @@
                     headers: { "Content-Type": "application/json" }, 
                     body: JSON.stringify({
                         license_key: licenseKey,
-                        user_input: "[NEXT_VAULT_PART]", // The hidden strict command
+                        user_input: "[NEXT_VAULT_PART]",
                         checked_movies: checkedMoviesList
                     })
                 });
