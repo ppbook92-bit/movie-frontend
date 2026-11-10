@@ -10,7 +10,7 @@
 </head>
 <body>
     <header>
-        WatchWorthy <span style="font-size: 10px; color: #00ffcc;">v2.6</span>
+        WatchWorthy <span style="font-size: 10px; color: #00ffcc;">v3.1</span>
         <div class="header-btns">
             <button id="notifyBtn" class="action-btn" onclick="requestPush()">Daily Drops</button>
             <button id="installBtn" class="action-btn">Install App</button>
@@ -120,11 +120,12 @@
             return Array.from(checkboxes).map(cb => cb.value);
         }
 
-        async function fetchWithTimeout(url, ms = 2500) {
+        async function fetchWithTimeout(url, options = {}, ms = 3000) {
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), ms);
+            options.signal = controller.signal;
             try {
-                const res = await fetch(url, { signal: controller.signal });
+                const res = await fetch(url, options);
                 clearTimeout(timer);
                 return await res.json();
             } catch (e) {
@@ -133,19 +134,24 @@
             }
         }
 
-        // 4. MULTI-VARIANT BULLETPROOF POSTER FETCHER (v2.6)
+        // 4. THE GOD-MODE OVERRIDE DICTIONARY 
+        // If a movie ever fails, paste its name and a direct image link here. It overrides the APIs.
+        const customPosters = {
+            "The Truman Show": "https://is5-ssl.mzstatic.com/image/thumb/Video113/v4/37/df/eb/37dfeb49-d3bd-d755-d4e2-63bc1bdaaf2d/pr_source.lsr/600x900bb.jpg",
+            "Dark City": "https://is1-ssl.mzstatic.com/image/thumb/Video124/v4/10/a5/d8/10a5d893-b68c-db56-2db1-6b2ccf5a6b0c/pr_source.lsr/600x900bb.jpg"
+        };
+
+        // 5. ANILIST GRAPHQL + MULTI-VARIANT FETCH ENGINE
         async function injectPosters() {
             const labels = document.querySelectorAll('.movie-card-label:not(.processed)');
             if (labels.length === 0) return;
 
             labels.forEach(label => {
                 label.classList.add('processed');
-                label.style.gap = '16px';
-                label.style.padding = '14px';
                 const posterContainer = label.querySelector('.poster-container');
                 if (posterContainer) {
-                    posterContainer.style.width = '135px';
-                    posterContainer.innerHTML = `<div style="width:135px; height:195px; background:#161b22; border-radius:8px; border:1px solid #30363d; display:flex; align-items:center; justify-content:center; font-size:14px; color:#00ffcc;">⏳</div>`;
+                    posterContainer.style.width = '90px';
+                    posterContainer.innerHTML = `<div style="width:90px; height:130px; background:#161b22; border-radius:6px; border:1px solid #30363d; display:flex; align-items:center; justify-content:center; font-size:12px; color:#00ffcc;">⏳</div>`;
                 }
             });
 
@@ -169,69 +175,81 @@
                 }
                 
                 if (!cleanTitle) {
-                    posterContainer.innerHTML = `<div style="width:135px; height:195px; background:#161b22; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:11px; color:#8b949e;">No Title</div>`;
+                    posterContainer.innerHTML = `<div style="width:90px; height:130px; background:#161b22; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:11px; color:#8b949e;">No Title</div>`;
                     return;
                 }
-                
-                // MULTI-VARIANT SLUG VARIANTS TO PREVENT DATABASE MISSES
-                let variant1 = cleanTitle;
-                let variant2 = cleanTitle.split(/[:\/–—]/)[0].trim();
-                let variant3 = variant2.split(' ').slice(0, 2).join(' ');
 
-                async function fetchJikan(q) {
-                    if (!q || q.length < 2) return "";
-                    const d = await fetchWithTimeout(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(q)}&limit=1`, 2500);
-                    if (d && d.data && d.data.length > 0) {
-                        return d.data[0].images.jpg.large_image_url || d.data[0].images.jpg.image_url;
-                    }
-                    return "";
-                }
+                // Check custom god-mode dictionary first
+                let imgUrl = customPosters[cleanTitle];
 
-                async function fetchMoviesAndShows(q) {
-                    if (!q || q.length < 2) return "";
-                    const d = await fetchWithTimeout(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=movie&limit=1`, 2000);
-                    if (d && d.results && d.results.length > 0 && d.results[0].artworkUrl100) {
-                        return d.results[0].artworkUrl100.replace('100x100bb', '600x900bb');
-                    }
-                    const tv = await fetchWithTimeout(`https://api.tvmaze.com/singlesearch/shows?q=${encodeURIComponent(q)}`, 2000);
-                    if (tv && tv.image) {
-                        return tv.image.original || tv.image.medium;
-                    }
-                    return "";
-                }
+                if (!imgUrl) {
+                    let variant1 = cleanTitle;
+                    let variant2 = cleanTitle.split(/[:\/–—]/)[0].trim();
+                    let variant3 = variant2.split(' ').slice(0, 2).join(' ');
 
-                async function multiVariantSearch(tagCheck) {
-                    let queries = [variant1, variant2, variant3];
-                    for (let q of queries) {
-                        if (!q) continue;
-                        let url = "";
-                        if (tagCheck) {
-                            url = await fetchMoviesAndShows(q);
-                            if (!url) url = await fetchJikan(q);
-                        } else {
-                            url = await fetchJikan(q);
-                            if (!url) url = await fetchMoviesAndShows(q);
+                    async function fetchAniList(q) {
+                        if (!q || q.length < 2) return "";
+                        const query = `
+                        query ($search: String) {
+                            Media (search: $search, type: ANIME) {
+                                coverImage { extraLarge large }
+                            }
+                        }`;
+                        const d = await fetchWithTimeout("https://graphql.anilist.co", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                            body: JSON.stringify({ query: query, variables: { search: q } })
+                        }, 2500);
+                        
+                        if (d && d.data && d.data.Media && d.data.Media.coverImage) {
+                            return d.data.Media.coverImage.extraLarge || d.data.Media.coverImage.large;
                         }
-                        if (url) return url;
+                        return "";
                     }
-                    return "";
+
+                    async function fetchMoviesAndShows(q) {
+                        if (!q || q.length < 2) return "";
+                        const d = await fetchWithTimeout(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=movie&limit=1`, { method: "GET" }, 2000);
+                        if (d && d.results && d.results.length > 0 && d.results[0].artworkUrl100) {
+                            return d.results[0].artworkUrl100.replace('100x100bb', '600x900bb');
+                        }
+                        const tv = await fetchWithTimeout(`https://api.tvmaze.com/singlesearch/shows?q=${encodeURIComponent(q)}`, { method: "GET" }, 2000);
+                        if (tv && tv.image) {
+                            return tv.image.original || tv.image.medium;
+                        }
+                        return "";
+                    }
+
+                    async function multiVariantSearch(isMovie) {
+                        let queries = [variant1, variant2, variant3];
+                        for (let q of queries) {
+                            if (!q) continue;
+                            let url = "";
+                            if (isMovie) {
+                                url = await fetchMoviesAndShows(q);
+                            } else {
+                                url = await fetchAniList(q);
+                            }
+                            if (url) return url;
+                        }
+                        return "";
+                    }
+
+                    imgUrl = await multiVariantSearch(isMovieTag);
                 }
 
-                let imgUrl = await multiVariantSearch(isMovieTag);
-
-                // Fallback Google Link Card if all variants miss
                 if (!imgUrl) {
                     posterContainer.innerHTML = `
                         <a href="https://www.google.com/search?q=${encodeURIComponent(cleanTitle + ' poster')}" target="_blank" style="text-decoration:none;">
-                            <div style="width:135px; height:195px; background:linear-gradient(135deg, #1f2937, #111827); border-radius:8px; border:1px solid #374151; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:10px;">
-                                <span style="font-size:28px; margin-bottom:8px;">🎬</span>
-                                <span style="font-size:11px; color:#00ffcc; font-weight:bold; line-height:1.3;">View on Google</span>
+                            <div style="width:90px; height:130px; background:linear-gradient(135deg, #1f2937, #111827); border-radius:6px; border:1px solid #374151; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:5px;">
+                                <span style="font-size:20px; margin-bottom:4px;">🎬</span>
+                                <span style="font-size:10px; color:#00ffcc; font-weight:bold;">Google</span>
                             </div>
                         </a>`;
                     return;
                 }
                 
-                posterContainer.innerHTML = `<img src="${imgUrl}" style="width:135px; height:195px; border-radius:8px; box-shadow: 0 6px 14px rgba(0,0,0,0.6); object-fit:cover; display:block;">`;
+                posterContainer.innerHTML = `<img src="${imgUrl}" style="width:90px; height:130px; border-radius:6px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); object-fit:cover; display:block;">`;
             });
 
             await Promise.all(promises);
