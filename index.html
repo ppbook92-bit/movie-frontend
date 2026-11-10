@@ -10,7 +10,7 @@
 </head>
 <body>
     <header>
-        WatchWorthy
+        WatchWorthy <span style="font-size: 10px; color: #00ffcc;">v2.1</span>
         <div class="header-btns">
             <button id="notifyBtn" class="action-btn" onclick="requestPush()">Daily Drops</button>
             <button id="installBtn" class="action-btn">Install App</button>
@@ -27,9 +27,11 @@
     </div>
 
     <script>
-        // 1. Service Worker & PWA Install
+        // 1. Service Worker & Auto-Cache Buster
         if ('serviceWorker' in navigator) { 
-            navigator.serviceWorker.register('sw.js').catch(err => console.log('SW registration failed:', err));
+            navigator.serviceWorker.register('sw.js').then(reg => {
+                reg.update(); // Forces the Service Worker to check for new code
+            }).catch(err => console.log('SW registration failed:', err));
         }
 
         let deferredPrompt;
@@ -71,7 +73,6 @@
             if (perm === 'granted') {
                 notifyBtn.style.display = 'none';
                 try {
-                    // YOUR NEW PUBLIC KEY IS INJECTED HERE
                     const publicVapidKey = 'BH_8tqN140h0I-23BBeCHGr8FSIGZRyYRLDhL9DAHkvTDJ2SCfP22_fBSPb6XRJ1UjvPCt5wZaN4eW6IXhMxmE0';
                     const reg = await navigator.serviceWorker.ready;
                     
@@ -119,65 +120,85 @@
             return Array.from(checkboxes).map(cb => cb.value);
         }
 
-        // 4. BULLETPROOF AUTO-FALLBACK POSTER FETCHER
+        // 4. SEQUENTIAL DUAL-ENGINE POSTER FETCHER
         async function injectPosters() {
             const labels = document.querySelectorAll('.movie-card-label:not(.processed)');
             
-            labels.forEach(async (label) => {
+            for (const label of labels) {
                 label.classList.add('processed');
                 
                 const textContentDiv = label.querySelector('.movie-text-content');
                 const posterContainer = label.querySelector('.poster-container');
-                if(!textContentDiv || !posterContainer) return;
+                if (!textContentDiv || !posterContainer) continue;
                 
-                // Strip stray tags if the AI accidentally includes them
-                let rawHtml = textContentDiv.innerHTML;
-                textContentDiv.innerHTML = rawHtml.replace(/\[Movie\]|\[Anime\]/gi, '').trim();
+                // Show a visual loading box immediately so we know the script is alive
+                posterContainer.innerHTML = `<div style="width:70px; height:100px; background:#161b22; border-radius:6px; border:1px solid #30363d; display:flex; align-items:center; justify-content:center; font-size:10px; color:#00ffcc; text-align:center;">⏳</div>`;
                 
-                let rawText = textContentDiv.innerText;
+                let rawText = textContentDiv.innerText || textContentDiv.textContent;
+                let isAnime = /\[Anime\]/i.test(rawText);
                 
-                // Surgically extract just the title (everything before the Year or hyphen)
-                let titleMatch = rawText.match(/^(.*?)(?:\(\d{4}\)|\-)/);
-                let title = "";
-                if(titleMatch && titleMatch[1]) {
-                    title = titleMatch[1].replace(/\[Movie\]|\[Anime\]/gi, '').trim();
+                // Clean the [Movie] or [Anime] tag off the screen immediately
+                textContentDiv.innerHTML = textContentDiv.innerHTML.replace(/\[Movie\]|\[Anime\]/gi, '').trim();
+                
+                // Extract the clean title: look at bold tags first, or slice before (Year)
+                let cleanTitle = "";
+                const boldTag = textContentDiv.querySelector('b');
+                if (boldTag) {
+                    cleanTitle = boldTag.innerText.replace(/\(\d{4}\)/g, '').replace(/\[Movie\]|\[Anime\]/gi, '').trim();
                 } else {
-                    title = rawText.split('-')[0].trim();
+                    let cleanRaw = rawText.replace(/\[Movie\]|\[Anime\]/gi, '').trim();
+                    cleanTitle = cleanRaw.split(/\(\d{4}\)|\-/)[0].trim();
                 }
                 
-                if(!title) return;
+                if (!cleanTitle) {
+                    posterContainer.innerHTML = `<div style="width:70px; height:100px; background:#161b22; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:10px; color:#8b949e;">No Title</div>`;
+                    continue;
+                }
                 
-                try {
-                    let imgUrl = "";
-                    
-                    // Engine 1: Check Apple iTunes API first (Fastest for Movies)
-                    const appleRes = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(title)}&entity=movie&limit=1`);
-                    const appleData = await appleRes.json();
-                    
-                    if(appleData.results && appleData.results.length > 0) {
-                        // Found on Apple!
-                        imgUrl = appleData.results[0].artworkUrl100.replace('100x100bb', '600x900bb');
-                    } else {
-                        // Engine 2: Not on Apple? Auto-Fallback to Jikan API (Anime)
-                        const jikanRes = await fetch(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(title)}&limit=1`);
-                        const jikanData = await jikanRes.json();
-                        
-                        if(jikanData.data && jikanData.data.length > 0) {
-                            // Found on Jikan!
-                            imgUrl = jikanData.data[0].images.jpg.large_image_url || jikanData.data[0].images.jpg.image_url;
+                let imgUrl = "";
+                
+                // Helper functions for Jikan and Apple
+                async function fetchJikan(q) {
+                    try {
+                        const r = await fetch(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(q)}&limit=1`);
+                        const d = await r.json();
+                        if (d.data && d.data.length > 0) {
+                            return d.data[0].images.jpg.large_image_url || d.data[0].images.jpg.image_url;
                         }
-                    }
-                    
-                    // Snap the poster into the UI
-                    if (imgUrl) {
-                        posterContainer.innerHTML = `<img src="${imgUrl}" style="width:100%; border-radius:6px; box-shadow: 0 4px 8px rgba(0,0,0,0.5); object-fit:cover;">`;
-                    } else {
-                        posterContainer.innerHTML = `<div style="width:100%; height:100px; background:#161b22; border-radius:6px; border: 1px dashed #30363d; display:flex; align-items:center; justify-content:center; font-size:10px; color:#8b949e; text-align:center;">No Poster</div>`;
-                    }
-                } catch(e) {
-                    console.log("Poster engine misfire:", e);
+                    } catch (e) { console.log("Jikan err:", e); }
+                    return "";
                 }
-            });
+
+                async function fetchApple(q) {
+                    try {
+                        const r = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=movie&limit=1`);
+                        const d = await r.json();
+                        if (d.results && d.results.length > 0 && d.results[0].artworkUrl100) {
+                            return d.results[0].artworkUrl100.replace('100x100bb', '600x900bb');
+                        }
+                    } catch (e) { console.log("Apple err:", e); }
+                    return "";
+                }
+
+                // If tagged [Anime], check Jikan first; otherwise check Jikan then Apple
+                if (isAnime) {
+                    imgUrl = await fetchJikan(cleanTitle);
+                    if (!imgUrl) imgUrl = await fetchApple(cleanTitle);
+                } else {
+                    imgUrl = await fetchApple(cleanTitle);
+                    if (!imgUrl) imgUrl = await fetchJikan(cleanTitle);
+                }
+                
+                // Render the final poster
+                if (imgUrl) {
+                    posterContainer.innerHTML = `<img src="${imgUrl}" style="width:70px; height:100px; border-radius:6px; box-shadow: 0 4px 8px rgba(0,0,0,0.5); object-fit:cover; display:block;">`;
+                } else {
+                    posterContainer.innerHTML = `<div style="width:70px; height:100px; background:#161b22; border-radius:6px; border: 1px dashed #30363d; display:flex; align-items:center; justify-content:center; font-size:10px; color:#8b949e; text-align:center; padding:4px;">No Poster</div>`;
+                }
+                
+                // Pause 350ms between items so Jikan's 3-requests-per-second rate limit never triggers
+                await new Promise(r => setTimeout(r, 350));
+            }
         }
 
         async function send() {
@@ -210,7 +231,7 @@
 
                 if (data.status === "success") {
                     addMessage(data.data, "ai");
-                    injectPosters(); // Fires the Dual-Engine
+                    setTimeout(injectPosters, 100);
                 } else {
                     addMessage(`Error: ${data.message}`, "ai");
                 }
@@ -245,7 +266,7 @@
 
                 if (data.status === "success") {
                     addMessage(data.data, "ai");
-                    injectPosters(); // Fires the Dual-Engine for the next drop
+                    setTimeout(injectPosters, 100);
                 } else {
                     addMessage(`Error: ${data.message}`, "ai");
                 }
