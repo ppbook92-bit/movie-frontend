@@ -10,7 +10,7 @@
 </head>
 <body>
     <header>
-        WatchWorthy <span style="font-size: 10px; color: #00ffcc;">v3.2</span>
+        WatchWorthy <span style="font-size: 10px; color: #00ffcc;">v3.3</span>
         <div class="header-btns">
             <button id="notifyBtn" class="action-btn" onclick="requestPush()">Daily Drops</button>
             <button id="installBtn" class="action-btn">Install App</button>
@@ -90,9 +90,10 @@
             }
         }
 
+        // Updated with permanent, hotlink-safe image URLs
         const customPosters = {
-            "The Truman Show": "https://is5-ssl.mzstatic.com/image/thumb/Video113/v4/37/df/eb/37dfeb49-d3bd-d755-d4e2-63bc1bdaaf2d/pr_source.lsr/600x900bb.jpg",
-            "Dark City": "https://is1-ssl.mzstatic.com/image/thumb/Video124/v4/10/a5/d8/10a5d893-b68c-db56-2db1-6b2ccf5a6b0c/pr_source.lsr/600x900bb.jpg"
+            "The Truman Show": "https://image.tmdb.org/t/p/w500/vuza0WqY239yBHOy12Sa4XgSNXh.jpg",
+            "Dark City": "https://image.tmdb.org/t/p/w500/7aZ8ieN9pU49rE5s0z8J20Uj73A.jpg"
         };
 
         async function injectPosters() {
@@ -113,7 +114,6 @@
                 const posterContainer = label.querySelector('.poster-container');
                 if (!textContentDiv || !posterContainer) return;
                 
-                // BULLETPROOF TAG DETECTION: Reads the exact data attribute passed by the backend.
                 let isMovieTag = label.dataset.ismovie === "true";
                 
                 let cleanTitle = "";
@@ -176,19 +176,15 @@
                     }
                 }
 
-                // THE NEW "TAP HERE" FALLBACK
+                const fallbackHtml = `<a href='https://www.google.com/search?q=${encodeURIComponent(cleanTitle + " poster")}' target='_blank' style='text-decoration:none;'><div style='width:90px; height:130px; background:linear-gradient(135deg, #1f2937, #111827); border-radius:6px; border:1px solid #374151; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:5px;'><span style='font-size:24px; margin-bottom:4px;'>🔍</span><span style='font-size:12px; color:#00ffcc; font-weight:bold;'>Tap Here</span></div></a>`;
+
                 if (!imgUrl) {
-                    posterContainer.innerHTML = `
-                        <a href="https://www.google.com/search?q=${encodeURIComponent(cleanTitle + ' poster')}" target="_blank" style="text-decoration:none;">
-                            <div style="width:90px; height:130px; background:linear-gradient(135deg, #1f2937, #111827); border-radius:6px; border:1px solid #374151; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:5px;">
-                                <span style="font-size:24px; margin-bottom:4px;">🔍</span>
-                                <span style="font-size:12px; color:#00ffcc; font-weight:bold;">Tap Here</span>
-                            </div>
-                        </a>`;
+                    posterContainer.innerHTML = fallbackHtml;
                     return;
                 }
                 
-                posterContainer.innerHTML = `<img src="${imgUrl}" style="width:90px; height:130px; border-radius:6px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); object-fit:cover; display:block;">`;
+                // The onerror attribute guarantees it swaps to "Tap Here" if the image link breaks
+                posterContainer.innerHTML = `<img src="${imgUrl}" style="width:90px; height:130px; border-radius:6px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); object-fit:cover; display:block;" onerror="this.onerror=null; this.parentElement.innerHTML = \`${fallbackHtml}\`;">`;
             });
 
             await Promise.all(promises);
