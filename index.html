@@ -10,7 +10,7 @@
 </head>
 <body>
     <header>
-        WatchWorthy <span style="font-size: 10px; color: #00ffcc;">v2.5</span>
+        WatchWorthy <span style="font-size: 10px; color: #00ffcc;">v2.6</span>
         <div class="header-btns">
             <button id="notifyBtn" class="action-btn" onclick="requestPush()">Daily Drops</button>
             <button id="installBtn" class="action-btn">Install App</button>
@@ -133,12 +133,11 @@
             }
         }
 
-        // 4. LARGE CINEMA POSTER FETCHER (v2.5 - 135x195px)
+        // 4. MULTI-VARIANT BULLETPROOF POSTER FETCHER (v2.6)
         async function injectPosters() {
             const labels = document.querySelectorAll('.movie-card-label:not(.processed)');
             if (labels.length === 0) return;
 
-            // Prepare all containers with loading state instantly
             labels.forEach(label => {
                 label.classList.add('processed');
                 label.style.gap = '16px';
@@ -150,7 +149,6 @@
                 }
             });
 
-            // Process all 5 cards in parallel simultaneously using Promise.all
             const promises = Array.from(labels).map(async (label) => {
                 const textContentDiv = label.querySelector('.movie-text-content');
                 const posterContainer = label.querySelector('.poster-container');
@@ -175,9 +173,13 @@
                     return;
                 }
                 
-                let shortTitle = cleanTitle.split(/[:\/]/)[0].trim();
-                
+                // MULTI-VARIANT SLUG VARIANTS TO PREVENT DATABASE MISSES
+                let variant1 = cleanTitle;
+                let variant2 = cleanTitle.split(/[:\/–—]/)[0].trim();
+                let variant3 = variant2.split(' ').slice(0, 2).join(' ');
+
                 async function fetchJikan(q) {
+                    if (!q || q.length < 2) return "";
                     const d = await fetchWithTimeout(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(q)}&limit=1`, 2500);
                     if (d && d.data && d.data.length > 0) {
                         return d.data[0].images.jpg.large_image_url || d.data[0].images.jpg.image_url;
@@ -186,6 +188,7 @@
                 }
 
                 async function fetchMoviesAndShows(q) {
+                    if (!q || q.length < 2) return "";
                     const d = await fetchWithTimeout(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=movie&limit=1`, 2000);
                     if (d && d.results && d.results.length > 0 && d.results[0].artworkUrl100) {
                         return d.results[0].artworkUrl100.replace('100x100bb', '600x900bb');
@@ -197,24 +200,26 @@
                     return "";
                 }
 
-                async function findBestPoster(titleQuery) {
-                    let url = "";
-                    if (isMovieTag) {
-                        url = await fetchMoviesAndShows(titleQuery);
-                        if (!url) url = await fetchJikan(titleQuery);
-                    } else {
-                        url = await fetchJikan(titleQuery);
-                        if (!url) url = await fetchMoviesAndShows(titleQuery);
+                async function multiVariantSearch(tagCheck) {
+                    let queries = [variant1, variant2, variant3];
+                    for (let q of queries) {
+                        if (!q) continue;
+                        let url = "";
+                        if (tagCheck) {
+                            url = await fetchMoviesAndShows(q);
+                            if (!url) url = await fetchJikan(q);
+                        } else {
+                            url = await fetchJikan(q);
+                            if (!url) url = await fetchMoviesAndShows(q);
+                        }
+                        if (url) return url;
                     }
-                    return url;
+                    return "";
                 }
 
-                let imgUrl = await findBestPoster(cleanTitle);
-                if (!imgUrl && shortTitle && shortTitle !== cleanTitle) {
-                    imgUrl = await findBestPoster(shortTitle);
-                }
+                let imgUrl = await multiVariantSearch(isMovieTag);
 
-                // Fallback Google Link Card so "No Poster" text is completely eliminated
+                // Fallback Google Link Card if all variants miss
                 if (!imgUrl) {
                     posterContainer.innerHTML = `
                         <a href="https://www.google.com/search?q=${encodeURIComponent(cleanTitle + ' poster')}" target="_blank" style="text-decoration:none;">
