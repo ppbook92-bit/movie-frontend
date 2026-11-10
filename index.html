@@ -10,7 +10,7 @@
 </head>
 <body>
     <header>
-        WatchWorthy <span style="font-size: 10px; color: #00ffcc;">v3.1</span>
+        WatchWorthy <span style="font-size: 10px; color: #00ffcc;">v3.2</span>
         <div class="header-btns">
             <button id="notifyBtn" class="action-btn" onclick="requestPush()">Daily Drops</button>
             <button id="installBtn" class="action-btn">Install App</button>
@@ -27,11 +27,8 @@
     </div>
 
     <script>
-        // 1. Service Worker & Auto-Cache Buster
         if ('serviceWorker' in navigator) { 
-            navigator.serviceWorker.register('sw.js').then(reg => {
-                reg.update();
-            }).catch(err => console.log('SW registration failed:', err));
+            navigator.serviceWorker.register('sw.js').then(reg => { reg.update(); }).catch(err => console.log('SW registration failed:', err));
         }
 
         let deferredPrompt;
@@ -51,52 +48,11 @@
             }
         });
 
-        // 2. Web Push Key Converter & Notification Request
         const notifyBtn = document.getElementById('notifyBtn');
         if (window.Notification && Notification.permission === 'default') {
             notifyBtn.style.display = 'block';
         }
 
-        function urlBase64ToUint8Array(base64String) {
-            const padding = '='.repeat((4 - base64String.length % 4) % 4);
-            const base64 = (base64String + padding).replace(/\-/g, '+').replace(/_/g, '/');
-            const rawData = window.atob(base64);
-            const outputArray = new Uint8Array(rawData.length);
-            for (let i = 0; i < rawData.length; ++i) {
-                outputArray[i] = rawData.charCodeAt(i);
-            }
-            return outputArray;
-        }
-
-        async function requestPush() {
-            const perm = await Notification.requestPermission();
-            if (perm === 'granted') {
-                notifyBtn.style.display = 'none';
-                try {
-                    const publicVapidKey = 'BH_8tqN140h0I-23BBeCHGr8FSIGZRyYRLDhL9DAHkvTDJ2SCfP22_fBSPb6XRJ1UjvPCt5wZaN4eW6IXhMxmE0';
-                    const reg = await navigator.serviceWorker.ready;
-                    
-                    const sub = await reg.pushManager.subscribe({
-                        userVisibleOnly: true,
-                        applicationServerKey: urlBase64ToUint8Array(publicVapidKey)
-                    });
-                    
-                    await fetch('https://movie-backend-api-993j.onrender.com/api/subscribe', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ license_key: licenseKey, subscription: sub })
-                    });
-                    
-                    addMessage("✅ Daily Drops enabled! Your phone is now securely linked to the vault.", "ai");
-                } catch (err) {
-                    addMessage("❌ Couldn't set up push notifications. " + err.message, "ai");
-                }
-            } else {
-                addMessage("❌ You blocked notifications. Enable them in your browser settings.", "ai");
-            }
-        }
-
-        // 3. Main Chat Logic & Persistent License Key
         let licenseKey = localStorage.getItem("watchworthy_license");
         if (!licenseKey) {
             licenseKey = "user_" + Math.random().toString(36).substring(2, 15);
@@ -134,14 +90,11 @@
             }
         }
 
-        // 4. THE GOD-MODE OVERRIDE DICTIONARY 
-        // If a movie ever fails, paste its name and a direct image link here. It overrides the APIs.
         const customPosters = {
             "The Truman Show": "https://is5-ssl.mzstatic.com/image/thumb/Video113/v4/37/df/eb/37dfeb49-d3bd-d755-d4e2-63bc1bdaaf2d/pr_source.lsr/600x900bb.jpg",
             "Dark City": "https://is1-ssl.mzstatic.com/image/thumb/Video124/v4/10/a5/d8/10a5d893-b68c-db56-2db1-6b2ccf5a6b0c/pr_source.lsr/600x900bb.jpg"
         };
 
-        // 5. ANILIST GRAPHQL + MULTI-VARIANT FETCH ENGINE
         async function injectPosters() {
             const labels = document.querySelectorAll('.movie-card-label:not(.processed)');
             if (labels.length === 0) return;
@@ -160,18 +113,16 @@
                 const posterContainer = label.querySelector('.poster-container');
                 if (!textContentDiv || !posterContainer) return;
                 
-                let rawText = textContentDiv.innerText || textContentDiv.textContent;
-                let isMovieTag = /\[Movie\]/i.test(rawText);
-                
-                textContentDiv.innerHTML = textContentDiv.innerHTML.replace(/\[Movie\]|\[Anime\]/gi, '').trim();
+                // BULLETPROOF TAG DETECTION: Reads the exact data attribute passed by the backend.
+                let isMovieTag = label.dataset.ismovie === "true";
                 
                 let cleanTitle = "";
                 const boldTag = textContentDiv.querySelector('b');
                 if (boldTag) {
-                    cleanTitle = boldTag.innerText.replace(/\(\d{4}\)/g, '').replace(/\[Movie\]|\[Anime\]/gi, '').trim();
+                    cleanTitle = boldTag.innerText.replace(/\(\d{4}\)/g, '').trim();
                 } else {
-                    let cleanRaw = rawText.replace(/\[Movie\]|\[Anime\]/gi, '').trim();
-                    cleanTitle = cleanRaw.split(/\(\d{4}\)|\-/)[0].trim();
+                    let rawText = textContentDiv.innerText || textContentDiv.textContent;
+                    cleanTitle = rawText.split(/\(\d{4}\)|\-/)[0].trim();
                 }
                 
                 if (!cleanTitle) {
@@ -179,7 +130,6 @@
                     return;
                 }
 
-                // Check custom god-mode dictionary first
                 let imgUrl = customPosters[cleanTitle];
 
                 if (!imgUrl) {
@@ -189,18 +139,12 @@
 
                     async function fetchAniList(q) {
                         if (!q || q.length < 2) return "";
-                        const query = `
-                        query ($search: String) {
-                            Media (search: $search, type: ANIME) {
-                                coverImage { extraLarge large }
-                            }
-                        }`;
+                        const query = `query ($search: String) { Media (search: $search, type: ANIME) { coverImage { extraLarge large } } }`;
                         const d = await fetchWithTimeout("https://graphql.anilist.co", {
                             method: "POST",
                             headers: { "Content-Type": "application/json", "Accept": "application/json" },
                             body: JSON.stringify({ query: query, variables: { search: q } })
                         }, 2500);
-                        
                         if (d && d.data && d.data.Media && d.data.Media.coverImage) {
                             return d.data.Media.coverImage.extraLarge || d.data.Media.coverImage.large;
                         }
@@ -220,30 +164,25 @@
                         return "";
                     }
 
-                    async function multiVariantSearch(isMovie) {
-                        let queries = [variant1, variant2, variant3];
-                        for (let q of queries) {
-                            if (!q) continue;
-                            let url = "";
-                            if (isMovie) {
-                                url = await fetchMoviesAndShows(q);
-                            } else {
-                                url = await fetchAniList(q);
-                            }
-                            if (url) return url;
+                    let queries = [variant1, variant2, variant3];
+                    for (let q of queries) {
+                        if (!q) continue;
+                        if (isMovieTag) {
+                            imgUrl = await fetchMoviesAndShows(q);
+                        } else {
+                            imgUrl = await fetchAniList(q);
                         }
-                        return "";
+                        if (imgUrl) break;
                     }
-
-                    imgUrl = await multiVariantSearch(isMovieTag);
                 }
 
+                // THE NEW "TAP HERE" FALLBACK
                 if (!imgUrl) {
                     posterContainer.innerHTML = `
                         <a href="https://www.google.com/search?q=${encodeURIComponent(cleanTitle + ' poster')}" target="_blank" style="text-decoration:none;">
                             <div style="width:90px; height:130px; background:linear-gradient(135deg, #1f2937, #111827); border-radius:6px; border:1px solid #374151; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:5px;">
-                                <span style="font-size:20px; margin-bottom:4px;">🎬</span>
-                                <span style="font-size:10px; color:#00ffcc; font-weight:bold;">Google</span>
+                                <span style="font-size:24px; margin-bottom:4px;">🔍</span>
+                                <span style="font-size:12px; color:#00ffcc; font-weight:bold;">Tap Here</span>
                             </div>
                         </a>`;
                     return;
@@ -260,7 +199,6 @@
             if(!text) return;
             
             const checkedMoviesList = getCheckedMovies();
-            
             addMessage(text, "user");
             input.value = "";
 
@@ -272,11 +210,7 @@
                 const res = await fetch(BACKEND_URL, {
                     method: "POST", 
                     headers: { "Content-Type": "application/json" }, 
-                    body: JSON.stringify({
-                        license_key: licenseKey,
-                        user_input: text,
-                        checked_movies: checkedMoviesList
-                    })
+                    body: JSON.stringify({ license_key: licenseKey, user_input: text, checked_movies: checkedMoviesList })
                 });
                 
                 const data = await res.json();
@@ -298,7 +232,6 @@
 
         async function requestNextVault() {
             const checkedMoviesList = getCheckedMovies();
-            
             addMessage("Checking vault for the next drop...", "user");
             
             const typingId = "typing-" + Date.now();
@@ -309,11 +242,7 @@
                 const res = await fetch(BACKEND_URL, {
                     method: "POST", 
                     headers: { "Content-Type": "application/json" }, 
-                    body: JSON.stringify({
-                        license_key: licenseKey,
-                        user_input: "[NEXT_VAULT_PART]",
-                        checked_movies: checkedMoviesList
-                    })
+                    body: JSON.stringify({ license_key: licenseKey, user_input: "[NEXT_VAULT_PART]", checked_movies: checkedMoviesList })
                 });
                 const data = await res.json();
                 document.getElementById(typingId).remove();
