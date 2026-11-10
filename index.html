@@ -10,9 +10,9 @@
 </head>
 <body>
     <header>
-        WatchWorthy <span style="font-size: 10px; color: #00ffcc;">v3.3</span>
+        WatchWorthy <span style="font-size: 10px; color: #00ffcc;">v5.3</span>
         <div class="header-btns">
-            <button id="notifyBtn" class="action-btn" onclick="requestPush()">Daily Drops</button>
+            <button id="notifyBtn" class="action-btn" onclick="requestPush()">3x Daily Drops</button>
             <button id="installBtn" class="action-btn">Install App</button>
         </div>
     </header>
@@ -28,7 +28,7 @@
 
     <script>
         if ('serviceWorker' in navigator) { 
-            navigator.serviceWorker.register('sw.js').then(reg => { reg.update(); }).catch(err => console.log('SW registration failed:', err));
+            navigator.serviceWorker.register('sw.js').then(reg => { reg.update(); }).catch(err => console.log('SW fail:', err));
         }
 
         let deferredPrompt;
@@ -53,6 +53,17 @@
             notifyBtn.style.display = 'block';
         }
 
+        function urlBase64ToUint8Array(base64String) {
+            const padding = '='.repeat((4 - base64String.length % 4) % 4);
+            const base64 = (base64String + padding).replace(/\-/g, '+').replace(/_/g, '/');
+            const rawData = window.atob(base64);
+            const outputArray = new Uint8Array(rawData.length);
+            for (let i = 0; i < rawData.length; ++i) {
+                outputArray[i] = rawData.charCodeAt(i);
+            }
+            return outputArray;
+        }
+
         let licenseKey = localStorage.getItem("watchworthy_license");
         if (!licenseKey) {
             licenseKey = "user_" + Math.random().toString(36).substring(2, 15);
@@ -63,17 +74,192 @@
         const chat = document.getElementById("chat-container");
         const input = document.getElementById("userInput");
 
+        function getVaultState() {
+            const defaultState = {
+                parts: [],
+                currentPartIndex: 0,
+                interactedWithCurrent: false,
+                shownButUnchecked: [],
+                psychologicalMap: [],
+                vibeHistory: [],
+                lastDropSlot: "" // Tracks slot: "09:00", "14:00", or "20:30"
+            };
+            try {
+                const saved = JSON.parse(localStorage.getItem("ww_vault_v53"));
+                return saved ? { ...defaultState, ...saved } : defaultState;
+            } catch (e) {
+                return defaultState;
+            }
+        }
+
+        function saveVaultState(state) {
+            localStorage.setItem("ww_vault_v53", JSON.stringify(state));
+        }
+
+        function chunkIntoParts(array, size = 5) {
+            const chunks = [];
+            for (let i = 0; i < array.length; i += size) {
+                chunks.push(array.slice(i, i + size));
+            }
+            return chunks;
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function syncCheck(checkbox) {
+            const state = getVaultState();
+            const title = checkbox.value;
+
+            if (checkbox.checked) {
+                if (!state.psychologicalMap.includes(title)) {
+                    state.psychologicalMap.push(title);
+                }
+                state.shownButUnchecked = state.shownButUnchecked.filter(m => m.title !== title);
+                state.interactedWithCurrent = true;
+            } else {
+                state.psychologicalMap = state.psychologicalMap.filter(t => t !== title);
+            }
+            saveVaultState(state);
+        }
+
+        function getCheckedMovies() {
+            const state = getVaultState();
+            const domChecked = Array.from(document.querySelectorAll('.watch-check:checked')).map(cb => cb.value);
+            domChecked.forEach(title => {
+                if (!state.psychologicalMap.includes(title)) state.psychologicalMap.push(title);
+            });
+            saveVaultState(state);
+            return state.psychologicalMap;
+        }
+
+        function recordPartShown(part, state) {
+            part.forEach(item => {
+                if (!state.psychologicalMap.includes(item.title)) {
+                    const exists = state.shownButUnchecked.some(m => m.title === item.title);
+                    if (!exists) state.shownButUnchecked.push(item);
+                }
+            });
+        }
+
+        function renderPartHTML(part, state) {
+            let cards = "";
+            part.forEach(rec => {
+                const title = (rec.title || "Unknown").replace(/"/g, '&quot;');
+                const year = rec.year || "N/A";
+                const desc = rec.desc || "";
+                const isMovieStr = rec.is_movie !== false ? "true" : "false";
+                const isChecked = state.psychologicalMap.includes(rec.title) ? "checked" : "";
+
+                cards += `
+                <div class="movie-card-label" data-ismovie="${isMovieStr}">
+                    <div class="poster-column">
+                        <input type="checkbox" class="watch-check" value="${title}" onchange="syncCheck(this)" ${isChecked}>
+                        <div class="poster-container"></div>
+                    </div>
+                    <div class="movie-text-content">
+                        <b>${title}</b> (${year}) - ${desc}
+                    </div>
+                </div>`;
+            });
+return `
+            <div style="margin-bottom: 8px; font-weight: bold; color: #00ffcc;">Your Recommendations</div>
+            ${cards}
+            <div style="margin-top: 10px; text-align: center;">
+                <button class="action-btn" style="display:inline-block; background:#238636; color:white; border:none; padding:8px 16px; border-radius:6px; font-weight:bold; cursor:pointer;" onclick="requestNextVault()">Get Next Vault Drop</button>
+            </div>`;
+        }
+
+        async function requestPush() {
+            const perm = await Notification.requestPermission();
+            if (perm === 'granted') {
+                notifyBtn.style.display = 'none';
+                try {
+                    const publicVapidKey = 'BH_8tqN140h0I-23BBeCHGr8FSIGZRyYRLDhL9DAHkvTDJ2SCfP22_fBSPb6XRJ1UjvPCt5wZaN4eW6IXhMxmE0';
+                    const reg = await navigator.serviceWorker.ready;
+                    if (reg.showNotification) {
+                        reg.showNotification("WatchWorthy", {
+                            body: "3x Daily Drops activated (9 AM, 2 PM, 8:30 PM)! Check boxes to evolve your map.",
+                            icon: "icon-192.png"
+                        });
+                    }
+                    const sub = await reg.pushManager.subscribe({
+                        userVisibleOnly: true,
+                        applicationServerKey: urlBase64ToUint8Array(publicVapidKey)
+                    });
+                    await fetch('https://movie-backend-api-993j.onrender.com/api/subscribe', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ license_key: licenseKey, subscription: sub })
+                    });
+                    addMessage("✅ 3x Daily Drops enabled! (9 AM, 2 PM, 8:30 PM).", "ai");
+                } catch (err) {
+                    addMessage("✅ Local 3x Daily Drops enabled!", "ai");
+                }
+            } else {
+                addMessage("❌ Notifications blocked in browser settings.", "ai");
+            }
+        }
+
+        // 3x Daily Schedule Checker (9:00 AM, 2:00 PM, 8:30 PM slots)
+        async function checkDailySchedule() {
+            const state = getVaultState();
+            if (!state.parts || state.parts.length === 0) return;
+
+            const now = new Date();
+            const todayStr = now.toDateString();
+            const h = now.getHours();
+            const m = now.getMinutes();
+
+            // Determine current time slot string
+            let currentSlot = "";
+            if (h === 9 && m >= 0) currentSlot = todayStr + "-09:00";
+            else if (h === 14 && m >= 0) currentSlot = todayStr + "-14:00";
+            else if ((h > 20 || (h === 20 && m >= 30))) currentSlot = todayStr + "-20:30";
+
+            if (currentSlot && state.lastDropSlot !== currentSlot) {
+                if (state.interactedWithCurrent) {
+                    // User interacted -> Advance to next part!
+                    state.lastDropSlot = currentSlot;
+                    saveVaultState(state);
+
+                    if (Notification.permission === 'granted' && navigator.serviceWorker) {
+                        navigator.serviceWorker.ready.then(reg => {
+                            reg.showNotification("WatchWorthy", {
+                                body: "Got some movies for you! Tap to view your new drop.",
+                                tag: "drop-" + currentSlot
+                            });
+                        });
+                    }
+                    await deliverNextPart();
+                } else {
+                    // No interaction -> Freeze on current part!
+                    state.lastDropSlot = currentSlot;
+                    saveVaultState(state);
+                    const currentPart = state.parts[state.currentPartIndex] || state.parts[0];
+                    addMessage(renderPartHTML(currentPart, state), "ai");
+                    setTimeout(injectPosters, 50);
+                }
+            }
+        }
+
+        window.addEventListener('load', () => {
+            checkDailySchedule();
+            setInterval(checkDailySchedule, 60000);
+        });
+
         function addMessage(text, sender) {
             const div = document.createElement("div");
             div.className = `message msg-${sender}`;
             div.innerHTML = text;
             chat.appendChild(div);
             chat.scrollTop = chat.scrollHeight;
-        }
-
-        function getCheckedMovies() {
-            const checkboxes = document.querySelectorAll('.watch-check:checked');
-            return Array.from(checkboxes).map(cb => cb.value);
         }
 
         async function fetchWithTimeout(url, options = {}, ms = 3000) {
@@ -90,7 +276,6 @@
             }
         }
 
-        // Updated with permanent, hotlink-safe image URLs
         const customPosters = {
             "The Truman Show": "https://image.tmdb.org/t/p/w500/vuza0WqY239yBHOy12Sa4XgSNXh.jpg",
             "Dark City": "https://image.tmdb.org/t/p/w500/7aZ8ieN9pU49rE5s0z8J20Uj73A.jpg"
@@ -183,7 +368,6 @@
                     return;
                 }
                 
-                // The onerror attribute guarantees it swaps to "Tap Here" if the image link breaks
                 posterContainer.innerHTML = `<img src="${imgUrl}" style="width:90px; height:130px; border-radius:6px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); object-fit:cover; display:block;" onerror="this.onerror=null; this.parentElement.innerHTML = \`${fallbackHtml}\`;">`;
             });
 
@@ -195,6 +379,14 @@
             if(!text) return;
             
             const checkedMoviesList = getCheckedMovies();
+            const state = getVaultState();
+
+            state.shownButUnchecked = state.shownButUnchecked.filter(m => !state.psychologicalMap.includes(m.title));
+            if (!state.vibeHistory.includes(text)) {
+                state.vibeHistory.push(text);
+            }
+            saveVaultState(state);
+
             addMessage(text, "user");
             input.value = "";
 
@@ -203,17 +395,39 @@
             chat.scrollTop = chat.scrollHeight;
 
             try {
+                const excludeList = [
+                    ...state.psychologicalMap,
+                    ...state.shownButUnchecked.map(m => m.title)
+                ];
+
                 const res = await fetch(BACKEND_URL, {
                     method: "POST", 
                     headers: { "Content-Type": "application/json" }, 
-                    body: JSON.stringify({ license_key: licenseKey, user_input: text, checked_movies: checkedMoviesList })
+                    body: JSON.stringify({
+                        license_key: licenseKey,
+                        user_input: text,
+                        checked_movies: checkedMoviesList,
+                        vibe_history: state.vibeHistory,
+                        exclude_titles: excludeList
+                    })
                 });
                 
                 const data = await res.json();
                 const typingIndicator = document.getElementById(typingId);
                 if (typingIndicator) typingIndicator.remove();
 
-                if (data.status === "success") {
+                if (data.status === "success" && Array.isArray(data.batch) && data.batch.length > 0) {
+                    state.parts = chunkIntoParts(data.batch, 5);
+                    state.currentPartIndex = 0;
+                    state.interactedWithCurrent = false;
+
+                    const firstPart = state.parts[0];
+                    recordPartShown(firstPart, state);
+                    saveVaultState(state);
+
+                    addMessage(renderPartHTML(firstPart, state), "ai");
+                    setTimeout(injectPosters, 50);
+                } else if (data.status === "success") {
                     addMessage(data.data, "ai");
                     setTimeout(injectPosters, 50);
                 } else {
@@ -226,33 +440,78 @@
             }
         }
 
-        async function requestNextVault() {
-            const checkedMoviesList = getCheckedMovies();
-            addMessage("Checking vault for the next drop...", "user");
-            
+        async function deliverNextPart() {
+            getCheckedMovies();
+            const state = getVaultState();
+
+            if (state.parts && state.currentPartIndex + 1 < state.parts.length) {
+                state.currentPartIndex += 1;
+                state.interactedWithCurrent = false;
+                const nextPart = state.parts[state.currentPartIndex];
+                recordPartShown(nextPart, state);
+                saveVaultState(state);
+
+                addMessage(renderPartHTML(nextPart, state), "ai");
+                setTimeout(injectPosters, 50);
+                return;
+            }
+
             const typingId = "typing-" + Date.now();
             chat.innerHTML += `<div id="${typingId}" class="message msg-ai"><i>Unlocking next drop...</i></div>`;
             chat.scrollTop = chat.scrollHeight;
 
             try {
+                state.shownButUnchecked = state.shownButUnchecked.filter(m => !state.psychologicalMap.includes(m.title));
+                const excludeList = [
+                    ...state.psychologicalMap,
+                    ...state.shownButUnchecked.map(m => m.title)
+                ];
+
                 const res = await fetch(BACKEND_URL, {
                     method: "POST", 
                     headers: { "Content-Type": "application/json" }, 
-                    body: JSON.stringify({ license_key: licenseKey, user_input: "[NEXT_VAULT_PART]", checked_movies: checkedMoviesList })
+                    body: JSON.stringify({
+                        license_key: licenseKey,
+                        user_input: "[REFILL_VAULT]",
+                        checked_movies: state.psychologicalMap,
+                        vibe_history: state.vibeHistory,
+                        exclude_titles: excludeList
+                    })
                 });
                 const data = await res.json();
-                document.getElementById(typingId).remove();
+                const typingIndicator = document.getElementById(typingId);
+                if (typingIndicator) typingIndicator.remove();
 
-                if (data.status === "success") {
-                    addMessage(data.data, "ai");
+                if (data.status === "success" && Array.isArray(data.batch)) {
+                    const combinedPool = shuffleArray([...state.shownButUnchecked, ...data.batch]);
+                    state.shownButUnchecked = [];
+                    state.parts = chunkIntoParts(combinedPool, 5);
+                    state.currentPartIndex = 0;
+                    state.interactedWithCurrent = false;
+
+                    const firstPart = state.parts[0];
+                    recordPartShown(firstPart, state);
+                    saveVaultState(state);
+
+                    addMessage(renderPartHTML(firstPart, state), "ai");
                     setTimeout(injectPosters, 50);
                 } else {
-                    addMessage(`Error: ${data.message}`, "ai");
+                    addMessage(`Error: ${data.message || "Could not unlock vault."}`, "ai");
                 }
             } catch (e) {
-                if (document.getElementById(typingId)) document.getElementById(typingId).remove();
+                const typingIndicator = document.getElementById(typingId);
+                if (typingIndicator) typingIndicator.remove();
                 addMessage("Connection error while fetching vault.", "ai");
             }
+        }
+
+        async function requestNextVault() {
+            const state = getVaultState();
+            state.interactedWithCurrent = true;
+            saveVaultState(state);
+
+            addMessage("Checking vault for the next drop...", "user");
+            await deliverNextPart();
         }
     </script>
 </body>
