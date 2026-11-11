@@ -11,7 +11,7 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('push', (event) => {
-    let data = { title: 'WatchWorthy', body: 'Got some movies for you!' };
+    let data = { title: 'WatchWorthy', body: 'Hey, got some movies for you! Wanna see?' };
     if (event.data) {
         try {
             data = event.data.json();
@@ -21,7 +21,7 @@ self.addEventListener('push', (event) => {
     }
     event.waitUntil(
         self.registration.showNotification(data.title || 'WatchWorthy', {
-            body: data.body || 'Got some movies for you!',
+            body: data.body || 'Hey, got some movies for you! Wanna see?',
             icon: 'icon-192.png',
             vibrate: [200, 100, 200]
         })
