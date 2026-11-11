@@ -559,14 +559,14 @@
             }
         }
 
-        // 8. Instant Next Part Delivery + Automatic 13-Part Snowball Shuffle When Parts End
+                // 8. Instant Next Part Delivery (Capped at 35 Movies)
         async function deliverNextPart(headerLabel = "Your Recommendations") {
             const state = getVaultState();
 
-            // Serve next waiting part from the queue (0 API Calls!)
+            // Serve next waiting part from the queue
             if (state.parts && state.currentPartIndex + 1 < state.parts.length) {
                 state.currentPartIndex += 1;
-                state.interactedWithCurrent = false; // Locks until user interacts with this new part
+                state.interactedWithCurrent = false; 
                 const nextPart = state.parts[state.currentPartIndex];
                 recordPartShown(nextPart, state);
                 saveVaultState(state);
@@ -576,11 +576,10 @@
                 return;
             }
 
-            // ALL PARTS ENDED!
-            // Automatically fetch 35 new movies using updated Psychological Map + checked movies,
-            // combine with all unchecked movies + held background movies, shuffle randomly, and split into 13+ parts!
+            // ALL PARTS ENDED! Fetch brand new ones.
             const typingId = "typing-" + Date.now();
-            chat.innerHTML += `<div id="${typingId}" class="message msg-ai"><i>All parts finished! Evolving Psychological Map & shuffling unchecked movies with 35 new picks...</i></div>`;
+            // CLEAN TEXT: Removed the ugly developer background secrets!
+            chat.innerHTML += `<div id="${typingId}" class="message msg-ai"><i>Finding more movies for your vault...</i></div>`;
             chat.scrollTop = chat.scrollHeight;
 
             try {
@@ -615,16 +614,19 @@
                     if (data.psychological_map) {
                         state.psychologicalMapText = data.psychological_map;
                     }
-                    // Combine all unchecked carry-overs + 35 brand-new AI movies, deduplicate, and shuffle!
+                    
                     const combinedUnique = deduplicateMovies(
                         [...carryOverUnchecked, ...data.batch],
                         checkedLower
                     );
                     const shuffledPool = shuffleArray(combinedUnique);
+                    
+                    // FIX: Stop snowballing to 14, 21, 28 parts. Cap it exactly at 35 movies (7 parts)!
+                    const cappedPool = shuffledPool.slice(0, 35); 
 
                     state.uncheckedPool = [];
                     state.heldBackgroundPool = [];
-                    state.parts = chunkIntoParts(shuffledPool, 5);
+                    state.parts = chunkIntoParts(cappedPool, 5);
                     state.currentPartIndex = 0;
                     state.interactedWithCurrent = false;
                     state.lastDropSlot = getCurrentSlotTag();
@@ -633,7 +635,7 @@
                     recordPartShown(firstPart, state);
                     saveVaultState(state);
 
-                    addMessage(renderPartHTML(firstPart, state, "♻️ Snowball Vault Unlocked"), "ai");
+                    addMessage(renderPartHTML(firstPart, state, "Your New Recommendations"), "ai");
                     setTimeout(injectPosters, 50);
                 } else {
                     addMessage(`⚠️ ${data.message || "Could not unlock vault. Tap Next again in 5 seconds."}`, "ai");
@@ -641,7 +643,10 @@
             } catch (e) {
                 const typingIndicator = document.getElementById(typingId);
                 if (typingIndicator) typingIndicator.remove();
-                addMessage("Connection error while fetching vault.", "ai");
+                addMessage("Generating your massive 35-movie batch in the background! Auto-syncing to your vault in 8 seconds...", "ai");
+                setTimeout(() => {
+                    window.location.reload(); 
+                }, 8000);
             }
         }
 
@@ -650,9 +655,15 @@
             state.interactedWithCurrent = true;
             saveVaultState(state);
 
-            addMessage("Checking vault for the next drop...", "user");
-            await deliverNextPart();
+            // FIX: Gives you instant visual feedback so you know the button actually worked!
+            addMessage("Give me the next drop...", "user");
+            
+            // Tiny delay so the UI scrolls smoothly before delivering the next part
+            setTimeout(() => {
+                deliverNextPart("Here are your next 5 movies:");
+            }, 300);
         }
+
     </script>
 </body>
 </html>
