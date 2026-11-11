@@ -16,22 +16,22 @@
             <button id="installBtn" class="action-btn">Install App</button>
         </div>
     </header>
-    
+
     <div id="chat-container">
         <div class="message msg-ai">Drop a movie or anime you like, or tell me the exact psychological vibe you are hunting for </div>
     </div>
-    
+
     <div id="input-area">
         <input type="text" id="userInput" placeholder="Type a movie or feeling..." onkeypress="if(event.key === 'Enter') send()">
         <button class="send-btn" onclick="send()">Send</button>
     </div>
 
-    <!-- Firebase SDKs (Firestore Cloud Database) -->
+    <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 
     <script>
-        // 1. Firebase Initialization (otakupulse-db)
+        // 1. Firebase Initialization
         const firebaseConfig = {
             apiKey: "AIzaSyBP3E9bEJjGy0lmUZa6WaQc3qFATq-rRXM",
             authDomain: "otakupulse-db.firebaseapp.com",
@@ -46,10 +46,9 @@
             firebase.initializeApp(firebaseConfig);
             db = firebase.firestore();
         } catch (e) {
-            console.log("Firebase init fallback to local:", e);
+            console.log("Firebase init fallback:", e);
         }
 
-        // 2. Service Worker & Install Button Setup
         if ('serviceWorker' in navigator) { 
             navigator.serviceWorker.register('sw.js?v=7.0').then(reg => { 
                 reg.update(); 
@@ -63,7 +62,7 @@
             deferredPrompt = e; 
             installBtn.style.display = 'block';
         });
-        
+
         installBtn.addEventListener('click', async () => {
             if (deferredPrompt) {
                 deferredPrompt.prompt();
@@ -89,7 +88,6 @@
             return outputArray;
         }
 
-        // 3. Persistent User Identity & Dual Database Sync (LocalStorage + Firebase Cloud)
         let licenseKey = localStorage.getItem("watchworthy_license");
         if (!licenseKey) {
             licenseKey = "user_" + Math.random().toString(36).substring(2, 15);
@@ -102,15 +100,15 @@
 
         function getDefaultState() {
             return {
-                parts: [],                   // Active queue of 5-movie parts
-                currentPartIndex: 0,         // Current part shown to user
-                interactedWithCurrent: false,// Interaction Lock: Must check a box or tap Next to advance
-                uncheckedPool: [],           // Unchecked movies from current active parts
-                heldBackgroundPool: [],      // Saved leftover parts when user does a Manual Override (e.g. Horror)
-                checkedMovies: [],           // All checked movie titles
-                psychologicalMapText: "",    // Evolving AI-written psychological map
-                vibeHistory: [],             // Cumulative list of vibes searched
-                lastDropSlot: ""             // Tracks 9:00 AM, 2:00 PM, 8:30 PM notification slots
+                parts: [],
+                currentPartIndex: 0,
+                interactedWithCurrent: false,
+                uncheckedPool: [],
+                heldBackgroundPool: [],
+                checkedMovies: [],
+                psychologicalMapText: "",
+                vibeHistory: [],
+                lastDropSlot: ""
             };
         }
 
@@ -129,7 +127,7 @@
                 db.collection("users").doc(licenseKey).set({
                     ...state,
                     updatedAt: Date.now()
-                }, { merge: true }).catch(err => console.log("Firebase sync quiet err:", err));
+                }, { merge: true }).catch(err => {});
             }
         }
 
@@ -140,17 +138,13 @@
                 if (doc.exists) {
                     const cloudData = doc.data();
                     const localData = getVaultState();
-                    // Restore from Firebase if local storage was cleared or cloud has parts
                     if ((!localData.parts || localData.parts.length === 0) && cloudData.parts && cloudData.parts.length > 0) {
                         localStorage.setItem("ww_vault_v70", JSON.stringify({ ...getDefaultState(), ...cloudData }));
                     }
                 }
-            } catch (e) {
-                console.log("Cloud boot check skipped:", e);
-            }
+            } catch (e) {}
         }
 
-        // 4. Deduplication, Shuffling & Slicing Engine
         function deduplicateMovies(movieList, excludedTitlesSet) {
             const seen = new Set(excludedTitlesSet);
             const unique = [];
@@ -182,7 +176,6 @@
             return chunks;
         }
 
-        // Collects all unchecked movies from the current part and records them
         function recordPartShown(part, state) {
             if (!Array.isArray(part)) return;
             const checkedLower = new Set(state.checkedMovies.map(t => t.toLowerCase()));
@@ -194,7 +187,6 @@
             });
         }
 
-        // When user checks a box: updates Psychological Map list & unlocks the Interaction Lock
         function syncCheck(checkbox) {
             const state = getVaultState();
             const title = checkbox.value;
@@ -205,7 +197,7 @@
                 }
                 state.uncheckedPool = state.uncheckedPool.filter(m => m.title !== title);
                 state.heldBackgroundPool = state.heldBackgroundPool.filter(m => m.title !== title);
-                state.interactedWithCurrent = true; // Unlocks next scheduled drop!
+                state.interactedWithCurrent = true;
             } else {
                 state.checkedMovies = state.checkedMovies.filter(t => t !== title);
             }
@@ -245,12 +237,10 @@
             ${cards}
             <div style="margin-top: 10px; text-align: center;">
                 <button class="action-btn" style="display:inline-block; background:#238636; color:white; border:none; padding:8px 16px; border-radius:6px; font-weight:bold; cursor:pointer;" onclick="requestNextVault()">Get more</button>
-
-
             </div>`;
         }
 
-        // 5. 3x Daily Push Notification Engine (9:00 AM, 2:00 PM, 8:30 PM) + Interaction Lock
+        // 5. 3x Daily Push Notification Engine
         async function triggerPhoneNotification(title, bodyText) {
             if (!('Notification' in window) || Notification.permission !== 'granted') return;
             try {
@@ -281,7 +271,7 @@
                 notifyBtn.style.display = 'none';
                 await triggerPhoneNotification("WatchWorthy", "Got some movies for you! Wanna see?");
                 addMessage("✅ 3x Daily Notifications enabled (9:00 AM, 2:00 PM, 8:30 PM)!", "ai");
-                
+
                 try {
                     const publicVapidKey = 'BH_8tqN140h0I-23BBeCHGr8FSIGZRyYRLDhL9DAHkvTDJ2SCfP22_fBSPb6XRJ1UjvPCt5wZaN4eW6IXhMxmE0';
                     const reg = await navigator.serviceWorker.ready;
@@ -294,11 +284,9 @@
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ license_key: licenseKey, subscription: sub })
                     });
-                } catch (err) {
-                    console.log("Push sub saved locally:", err);
-                }
+                } catch (err) {}
             } else {
-                addMessage("❌ Notifications blocked. Please allow them in your browser settings.", "ai");
+                addMessage("❌ Notifications blocked.", "ai");
             }
         }
 
@@ -332,12 +320,10 @@
                 await triggerPhoneNotification("WatchWorthy", "Hey, got some movies for you! Wanna see?");
 
                 if (state.interactedWithCurrent) {
-                    // User interacted (checked a box or tapped Next) -> Unlock the next part!
                     await deliverNextPart("🔥 Scheduled Vault Drop");
                 } else {
-                    // User did NOT interact -> Stay on the exact same part until they interact!
                     const currentPart = state.parts[state.currentPartIndex] || state.parts[0];
-                    addMessage(renderPartHTML(currentPart, state, "📌 Waiting For You (Check a box or tap Next)"), "ai");
+                    addMessage(renderPartHTML(currentPart, state, "📌 Waiting For You (Check a box or tap Get more)"), "ai");
                     setTimeout(injectPosters, 50);
                 }
             }
@@ -369,7 +355,6 @@
             chat.scrollTop = chat.scrollHeight;
         }
 
-        // 6. Client-Side Poster Engine (AniList + iTunes + TVMaze + Tap Here Fallback)
         async function fetchWithTimeout(url, options = {}, ms = 3000) {
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), ms);
@@ -406,7 +391,7 @@
                 const textContentDiv = label.querySelector('.movie-text-content');
                 const posterContainer = label.querySelector('.poster-container');
                 if (!textContentDiv || !posterContainer) return;
-                
+
                 let isMovieTag = label.dataset.ismovie === "true";
                 let cleanTitle = "";
                 const boldTag = textContentDiv.querySelector('b');
@@ -416,7 +401,7 @@
                     let rawText = textContentDiv.innerText || textContentDiv.textContent;
                     cleanTitle = rawText.split(/\(\d{4}\)|\-/)[0].trim();
                 }
-                
+
                 if (!cleanTitle) return;
 
                 let imgUrl = customPosters[cleanTitle];
@@ -467,22 +452,19 @@
                     posterContainer.innerHTML = fallbackHtml;
                     return;
                 }
-                
+
                 posterContainer.innerHTML = `<img src="${imgUrl}" style="width:90px; height:130px; border-radius:6px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); object-fit:cover; display:block;" onerror="this.onerror=null; this.parentElement.innerHTML = \`${fallbackHtml}\`;">`;
             });
 
             await Promise.all(promises);
         }
 
-        // 7. Manual Priority Search (Pure 7-Part Batch Now + Holds Previous Unchecked Parts for Later Shuffle)
         async function send() {
             const text = input.value.trim();
             if (!text) return;
-            
+
             const state = getVaultState();
 
-            // Save any unseen parts + unchecked movies from the previous queue into heldBackgroundPool
-            // so this manual search gives 100% pure results now, and shuffles leftovers after!
             const remainingPartsMovies = (state.parts || []).slice((state.currentPartIndex || 0) + 1).flat();
             const checkedLower = new Set(state.checkedMovies.map(t => t.toLowerCase()));
             const toHold = [...state.uncheckedPool, ...remainingPartsMovies].filter(
@@ -521,14 +503,13 @@
                         exclude_titles: excludeList
                     })
                 });
-                
+
                 const data = await res.json();
                 const typingIndicator = document.getElementById(typingId);
                 if (typingIndicator) typingIndicator.remove();
 
                 if (data.status === "success" && Array.isArray(data.batch) && data.batch.length >= 5) {
                     const cleanBatch = deduplicateMovies(data.batch, checkedLower);
-                    // Pure 7 parts (35 movies) strictly for what the user just asked for!
                     state.parts = chunkIntoParts(cleanBatch, 5);
                     state.currentPartIndex = 0;
                     state.interactedWithCurrent = false;
@@ -544,26 +525,22 @@
                     addMessage(renderPartHTML(firstPart, state, "Your Recommendations"), "ai");
                     setTimeout(injectPosters, 50);
                 } else {
-                    addMessage(`⚠️ ${data.message || "Could not load batch. Try again in a few seconds."}`, "ai");
+                    addMessage(`⚠️ ${data.message || "Could not load batch."}`, "ai");
                 }
             } catch (e) {
                 const typingIndicator = document.getElementById(typingId);
                 if (typingIndicator) typingIndicator.remove();
-                        addMessage("Generating your massive 35-movie batch in the background! Auto-syncing to your vault in 8 seconds...", "ai");
-        
-        // Automatically refreshes the app so the user doesn't have to
-        setTimeout(() => {
-            window.location.reload(); 
-        }, 8000);
+                addMessage("Generating your massive 35-movie batch in the background! Auto-syncing to your vault in 8 seconds...", "ai");
 
+                setTimeout(() => {
+                    window.location.reload(); 
+                }, 8000);
             }
         }
 
-                // 8. Instant Next Part Delivery (Capped at 35 Movies)
         async function deliverNextPart(headerLabel = "Your Recommendations") {
             const state = getVaultState();
 
-            // Serve next waiting part from the queue
             if (state.parts && state.currentPartIndex + 1 < state.parts.length) {
                 state.currentPartIndex += 1;
                 state.interactedWithCurrent = false; 
@@ -576,9 +553,7 @@
                 return;
             }
 
-            // ALL PARTS ENDED! Fetch brand new ones.
             const typingId = "typing-" + Date.now();
-            // CLEAN TEXT: Removed the ugly developer background secrets!
             chat.innerHTML += `<div id="${typingId}" class="message msg-ai"><i>Finding more movies for your vault...</i></div>`;
             chat.scrollTop = chat.scrollHeight;
 
@@ -621,7 +596,6 @@
                     );
                     const shuffledPool = shuffleArray(combinedUnique);
                     
-                    // FIX: Stop snowballing to 14, 21, 28 parts. Cap it exactly at 35 movies (7 parts)!
                     const cappedPool = shuffledPool.slice(0, 35); 
 
                     state.uncheckedPool = [];
@@ -655,15 +629,12 @@
             state.interactedWithCurrent = true;
             saveVaultState(state);
 
-            // FIX: Gives you instant visual feedback so you know the button actually worked!
             addMessage("Give me the next drop...", "user");
             
-            // Tiny delay so the UI scrolls smoothly before delivering the next part
             setTimeout(() => {
                 deliverNextPart("Here are your next 5 movies:");
             }, 300);
         }
-
     </script>
 </body>
 </html>
