@@ -554,7 +554,8 @@
                 recordPartShown(nextPart, state);
                 saveVaultState(state);
 
-                addMessage(renderPartHTML(nextPart, state, headerLabel), "ai");
+                                chat.innerHTML = `<div class="message msg-ai">${renderPartHTML(nextPart, state, headerLabel)}</div>`;
+
                 setTimeout(injectPosters, 50);
                 return;
             }
