@@ -236,7 +236,7 @@
                 <span>${customHeader}</span>
             </div>
             ${cards}
-            <div style="margin-top: 10px; text-align: center;">
+            <div class="next-wrap" style="margin-top: 10px; text-align: center;">
                 <button class="action-btn" style="display:inline-block; background:#238636; color:white; border:none; padding:8px 16px; border-radius:6px; font-weight:bold; cursor:pointer;" onclick="deliverNextPart()">Next Recommendations</button>
             </div>`;
         }
@@ -350,12 +350,34 @@
             }
         });
 
+        // Removes the "Next Recommendations" button from all older parts
+        function retireOldNextButtons() {
+            document.querySelectorAll('.next-wrap').forEach(el => el.remove());
+        }
+
+        // Adds a message to the chat WITHOUT touching existing messages
         function addMessage(text, sender) {
+            if (sender === "ai" && typeof text === "string" && text.includes("next-wrap")) {
+                retireOldNextButtons();
+            }
             const div = document.createElement("div");
             div.className = `message msg-${sender}`;
             div.innerHTML = text;
             chat.appendChild(div);
             chat.scrollTop = chat.scrollHeight;
+            return div;
+        }
+
+        // Shows a "loading" line without rebuilding the chat (keeps checkboxes intact)
+        function showTyping(text) {
+            const id = "typing-" + Date.now();
+            const div = document.createElement("div");
+            div.id = id;
+            div.className = "message msg-ai";
+            div.innerHTML = `<i>${text}</i>`;
+            chat.appendChild(div);
+            chat.scrollTop = chat.scrollHeight;
+            return id;
         }
 
         // 6. Client-Side Poster Engine
@@ -486,9 +508,7 @@
             addMessage(text, "user");
             input.value = "";
 
-            const typingId = "typing-" + Date.now();
-            chat.innerHTML += `<div id="${typingId}" class="message msg-ai"><i>Finding recommendations for you...</i></div>`;
-            chat.scrollTop = chat.scrollHeight;
+            const typingId = showTyping("Finding recommendations for you...");
 
             try {
                 const excludeList = [
@@ -543,7 +563,7 @@
             }
         }
 
-        // 8. Instant Next Part Delivery
+        // 8. Instant Next Part Delivery (new part is ADDED below the old ones)
         async function deliverNextPart(headerLabel = "Your Recommendations") {
             const state = getVaultState();
             state.interactedWithCurrent = true;
@@ -554,15 +574,13 @@
                 recordPartShown(nextPart, state);
                 saveVaultState(state);
 
-                                chat.innerHTML = `<div class="message msg-ai">${renderPartHTML(nextPart, state, headerLabel)}</div>`;
-
+                const msg = addMessage(renderPartHTML(nextPart, state, headerLabel), "ai");
                 setTimeout(injectPosters, 50);
+                msg.scrollIntoView({ behavior: "smooth", block: "start" });
                 return;
             }
 
-            const typingId = "typing-" + Date.now();
-            chat.innerHTML += `<div id="${typingId}" class="message msg-ai"><i>Loading more recommendations...</i></div>`;
-            chat.scrollTop = chat.scrollHeight;
+            const typingId = showTyping("Loading more recommendations...");
 
             try {
                 const checkedLower = new Set(state.checkedMovies.map(t => t.toLowerCase()));
@@ -612,8 +630,9 @@
                     recordPartShown(firstPart, state);
                     saveVaultState(state);
 
-                    addMessage(renderPartHTML(firstPart, state, "More Recommendations"), "ai");
+                    const msg = addMessage(renderPartHTML(firstPart, state, "More Recommendations"), "ai");
                     setTimeout(injectPosters, 50);
+                    msg.scrollIntoView({ behavior: "smooth", block: "start" });
                 } else {
                     addMessage(`⚠️ ${data.message || "Could not load more right now. Try again in a moment."}`, "ai");
                 }
