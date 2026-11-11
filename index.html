@@ -10,15 +10,15 @@
 </head>
 <body>
     <header>
-        WatchWorthy <span style="font-size: 10px; color: #00ffcc;">v6.0</span>
+        WatchWorthy <span style="font-size: 10px; color: #00ffcc;">v7.0</span>
         <div class="header-btns">
-            <button id="notifyBtn" class="action-btn" onclick="requestPush()">Enable Drops</button>
+            <button id="notifyBtn" class="action-btn" onclick="requestPush()">Drop Now</button>
             <button id="installBtn" class="action-btn">Install App</button>
         </div>
     </header>
     
     <div id="chat-container">
-        <div class="message msg-ai">Drop a movie or anime you like, or tell me the exact psychological vibe you are hunting for.</div>
+        <div class="message msg-ai">Drop a movie or anime you like, or tell me the exact psychological vibe you are hunting for[span_0](start_span)[span_0](end_span)[span_1](start_span)[span_1](end_span).</div>
     </div>
     
     <div id="input-area">
@@ -26,10 +26,32 @@
         <button class="send-btn" onclick="send()">Send</button>
     </div>
 
+    <!-- Firebase SDKs (Firestore Cloud Database) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+
     <script>
-        // 1. Service Worker & Auto-Update
+        // 1. Firebase Initialization (otakupulse-db)
+        const firebaseConfig = {
+            apiKey: "AIzaSyBP3E9bEJjGy0lmUZa6WaQc3qFATq-rRXM",
+            authDomain: "otakupulse-db.firebaseapp.com",
+            projectId: "otakupulse-db",
+            storageBucket: "otakupulse-db.firebasestorage.app",
+            messagingSenderId: "4645620587",
+            appId: "1:4645620587:web:753c80e920286f1adada2e"
+        };
+
+        let db = null;
+        try {
+            firebase.initializeApp(firebaseConfig);
+            db = firebase.firestore();
+        } catch (e) {
+            console.log("Firebase init fallback to local:", e);
+        }
+
+        // 2. Service Worker & Install Button Setup
         if ('serviceWorker' in navigator) { 
-            navigator.serviceWorker.register('sw.js?v=6.0').then(reg => { 
+            navigator.serviceWorker.register('sw.js?v=7.0').then(reg => { 
                 reg.update(); 
             }).catch(err => console.log('SW fail:', err));
         }
@@ -52,10 +74,8 @@
         });
 
         const notifyBtn = document.getElementById('notifyBtn');
-        if ('Notification' in window) {
-            if (Notification.permission !== 'granted') {
-                notifyBtn.style.display = 'block';
-            }
+        if ('Notification' in window && Notification.permission !== 'granted') {
+            notifyBtn.style.display = 'block';
         }
 
         function urlBase64ToUint8Array(base64String) {
@@ -69,6 +89,7 @@
             return outputArray;
         }
 
+        // 3. Persistent User Identity & Dual Database Sync (LocalStorage + Firebase Cloud)
         let licenseKey = localStorage.getItem("watchworthy_license");
         if (!licenseKey) {
             licenseKey = "user_" + Math.random().toString(36).substring(2, 15);
@@ -79,34 +100,69 @@
         const chat = document.getElementById("chat-container");
         const input = document.getElementById("userInput");
 
-        function getVaultState() {
-            const defaultState = {
-                parts: [],
-                currentPartIndex: 0,
-                interactedWithCurrent: false,
-                shownButUnchecked: [],
-                psychologicalMap: [],
-                vibeHistory: [],
-                lastDropSlot: ""
+        function getDefaultState() {
+            return {
+                parts: [],                   // Active queue of 5-movie parts
+                currentPartIndex: 0,         // Current part shown to user
+                interactedWithCurrent: false,// Interaction Lock: Must check a box or tap Next to advance
+                uncheckedPool: [],           // Unchecked movies from current active parts
+                heldBackgroundPool: [],      // Saved leftover parts when user does a Manual Override (e.g. Horror)
+                checkedMovies: [],           // All checked movie titles
+                psychologicalMapText: "",    // Evolving AI-written psychological map
+                vibeHistory: [],             // Cumulative list of vibes searched
+                lastDropSlot: ""             // Tracks 9:00 AM, 2:00 PM, 8:30 PM notification slots
             };
+        }
+
+        function getVaultState() {
             try {
-                const saved = JSON.parse(localStorage.getItem("ww_vault_v60"));
-                return saved ? { ...defaultState, ...saved } : defaultState;
+                const saved = JSON.parse(localStorage.getItem("ww_vault_v70"));
+                return saved ? { ...getDefaultState(), ...saved } : getDefaultState();
             } catch (e) {
-                return defaultState;
+                return getDefaultState();
             }
         }
 
         function saveVaultState(state) {
-            localStorage.setItem("ww_vault_v60", JSON.stringify(state));
+            localStorage.setItem("ww_vault_v70", JSON.stringify(state));
+            if (db) {
+                db.collection("users").doc(licenseKey).set({
+                    ...state,
+                    updatedAt: Date.now()
+                }, { merge: true }).catch(err => console.log("Firebase sync quiet err:", err));
+            }
         }
 
-        function chunkIntoParts(array, size = 5) {
-            const chunks = [];
-            for (let i = 0; i < array.length; i += size) {
-                chunks.push(array.slice(i, i + size));
+        async function syncFromFirebaseOnBoot() {
+            if (!db) return;
+            try {
+                const doc = await db.collection("users").doc(licenseKey).get();
+                if (doc.exists) {
+                    const cloudData = doc.data();
+                    const localData = getVaultState();
+                    // Restore from Firebase if local storage was cleared or cloud has parts
+                    if ((!localData.parts || localData.parts.length === 0) && cloudData.parts && cloudData.parts.length > 0) {
+                        localStorage.setItem("ww_vault_v70", JSON.stringify({ ...getDefaultState(), ...cloudData }));
+                    }
+                }
+            } catch (e) {
+                console.log("Cloud boot check skipped:", e);
             }
-            return chunks;
+        }
+
+        // 4. Deduplication, Shuffling & Slicing Engine
+        function deduplicateMovies(movieList, excludedTitlesSet) {
+            const seen = new Set(excludedTitlesSet);
+            const unique = [];
+            for (const item of movieList) {
+                if (!item || !item.title) continue;
+                const normTitle = item.title.trim().toLowerCase();
+                if (!seen.has(normTitle)) {
+                    seen.add(normTitle);
+                    unique.push(item);
+                }
+            }
+            return unique;
         }
 
         function shuffleArray(arr) {
@@ -118,68 +174,71 @@
             return copy;
         }
 
+        function chunkIntoParts(array, size = 5) {
+            const chunks = [];
+            for (let i = 0; i < array.length; i += size) {
+                chunks.push(array.slice(i, i + size));
+            }
+            return chunks;
+        }
+
+        // Collects all unchecked movies from the current part and records them
+        function recordPartShown(part, state) {
+            if (!Array.isArray(part)) return;
+            const checkedLower = new Set(state.checkedMovies.map(t => t.toLowerCase()));
+            part.forEach(item => {
+                if (item && item.title && !checkedLower.has(item.title.toLowerCase())) {
+                    const exists = state.uncheckedPool.some(m => m.title.toLowerCase() === item.title.toLowerCase());
+                    if (!exists) state.uncheckedPool.push(item);
+                }
+            });
+        }
+
+        // When user checks a box: updates Psychological Map list & unlocks the Interaction Lock
         function syncCheck(checkbox) {
             const state = getVaultState();
             const title = checkbox.value;
 
             if (checkbox.checked) {
-                if (!state.psychologicalMap.includes(title)) {
-                    state.psychologicalMap.push(title);
+                if (!state.checkedMovies.includes(title)) {
+                    state.checkedMovies.push(title);
                 }
-                state.shownButUnchecked = state.shownButUnchecked.filter(m => m.title !== title);
-                state.interactedWithCurrent = true;
+                state.uncheckedPool = state.uncheckedPool.filter(m => m.title !== title);
+                state.heldBackgroundPool = state.heldBackgroundPool.filter(m => m.title !== title);
+                state.interactedWithCurrent = true; // Unlocks next scheduled drop!
             } else {
-                state.psychologicalMap = state.psychologicalMap.filter(t => t !== title);
+                state.checkedMovies = state.checkedMovies.filter(t => t !== title);
             }
             saveVaultState(state);
-        }
-
-        function getCheckedMovies() {
-            const state = getVaultState();
-            const domChecked = Array.from(document.querySelectorAll('.watch-check:checked')).map(cb => cb.value);
-            domChecked.forEach(title => {
-                if (!state.psychologicalMap.includes(title)) state.psychologicalMap.push(title);
-            });
-            saveVaultState(state);
-            return state.psychologicalMap;
-        }
-
-        function recordPartShown(part, state) {
-            if (!Array.isArray(part)) return;
-            part.forEach(item => {
-                if (item && item.title && !state.psychologicalMap.includes(item.title)) {
-                    const exists = state.shownButUnchecked.some(m => m.title === item.title);
-                    if (!exists) state.shownButUnchecked.push(item);
-                }
-            });
         }
 
         function renderPartHTML(part, state, customHeader = "Your Recommendations") {
             let cards = "";
             part.forEach(rec => {
-                const title = (rec.title || "Unknown").replace(/"/g, '&quot;');
+                const rawTitle = rec.title || "Unknown";
+                const safeTitle = rawTitle.replace(/"/g, '&quot;');
                 const year = rec.year || "N/A";
                 const desc = rec.desc || "";
                 const isMovieStr = rec.is_movie !== false ? "true" : "false";
-                const isChecked = state.psychologicalMap.includes(rec.title) ? "checked" : "";
+                const isChecked = state.checkedMovies.includes(rawTitle) ? "checked" : "";
 
                 cards += `
                 <div class="movie-card-label" data-ismovie="${isMovieStr}">
                     <div class="poster-column">
-                        <input type="checkbox" class="watch-check" value="${title}" onchange="syncCheck(this)" ${isChecked}>
+                        <input type="checkbox" class="watch-check" value="${safeTitle}" onchange="syncCheck(this)" ${isChecked}>
                         <div class="poster-container"></div>
                     </div>
                     <div class="movie-text-content">
-                        <b>${title}</b> ({year}) - ${desc}
+                        <b>${rawTitle}</b> (${year}) - ${desc}
                     </div>
-                </div>`.replace('{year}', year);
+                </div>`;
             });
 
             const totalParts = state.parts ? state.parts.length : 1;
             const currentNum = (state.currentPartIndex || 0) + 1;
 
             return `
-            <div style="margin-bottom: 8px; font-weight: bold; color: #00ffcc; display:flex; justify-content:space-between;">
+            <div style="margin-bottom: 8px; font-weight: bold; color: #00ffcc; display:flex; justify-content:space-between; align-items:center;">
                 <span>${customHeader}</span>
                 <span style="font-size:11px; color:#8b949e;">Part ${currentNum} of ${totalParts}</span>
             </div>
@@ -189,7 +248,7 @@
             </div>`;
         }
 
-        // Helper to fire native phone notification banner via Service Worker or Notification API
+        // 5. 3x Daily Push Notification Engine (9:00 AM, 2:00 PM, 8:30 PM) + Interaction Lock
         async function triggerPhoneNotification(title, bodyText) {
             if (!('Notification' in window) || Notification.permission !== 'granted') return;
             try {
@@ -206,7 +265,7 @@
                 }
                 new Notification(title, { body: bodyText });
             } catch (e) {
-                console.log("Notification trigger error:", e);
+                console.log("Notification err:", e);
             }
         }
 
@@ -218,8 +277,8 @@
             const perm = await Notification.requestPermission();
             if (perm === 'granted') {
                 notifyBtn.style.display = 'none';
-                await triggerPhoneNotification("WatchWorthy Drops Active! 🎬", "Got some movies for you! 3x Daily Drops (9 AM, 2 PM, 8:30 PM) are now linked.");
-                addMessage("✅ 3x Daily Drops enabled (9:00 AM, 2:00 PM, 8:30 PM)! You just received a test notification banner.", "ai");
+                await triggerPhoneNotification("WatchWorthy", "Got some movies for you! Wanna see?");
+                addMessage("✅ 3x Daily Notifications enabled (9:00 AM, 2:00 PM, 8:30 PM)!", "ai");
                 
                 try {
                     const publicVapidKey = 'BH_8tqN140h0I-23BBeCHGr8FSIGZRyYRLDhL9DAHkvTDJ2SCfP22_fBSPb6XRJ1UjvPCt5wZaN4eW6IXhMxmE0';
@@ -234,30 +293,23 @@
                         body: JSON.stringify({ license_key: licenseKey, subscription: sub })
                     });
                 } catch (err) {
-                    console.log("Push server sub skipped:", err);
+                    console.log("Push sub saved locally:", err);
                 }
             } else {
-                addMessage("❌ Notifications blocked. Tap the lock icon in your browser address bar and allow Notifications.", "ai");
+                addMessage("❌ Notifications blocked. Please allow them in your browser settings.", "ai");
             }
         }
 
-        // Fixed 3x Daily Window Checker (Works across full time windows: 9AM-2PM, 2PM-8:30PM, 8:30PM+)
         function getCurrentSlotTag() {
             const now = new Date();
             const todayStr = now.toDateString();
-            const totalMinutes = now.getHours() * 60 + now.getMinutes();
+            const mins = now.getHours() * 60 + now.getMinutes();
 
-            if (totalMinutes >= 20 * 60 + 30) {
-                return todayStr + "-SLOT3-2030";
-            } else if (totalMinutes >= 14 * 60) {
-                return todayStr + "-SLOT2-1400";
-            } else if (totalMinutes >= 9 * 60) {
-                return todayStr + "-SLOT1-0900";
-            } else {
-                // Before 9 AM belongs to previous night's 8:30 PM slot
-                const yesterday = new Date(now.getTime() - 86400000).toDateString();
-                return yesterday + "-SLOT3-2030";
-            }
+            if (mins >= 20 * 60 + 30) return todayStr + "-SLOT3-2030";
+            if (mins >= 14 * 60) return todayStr + "-SLOT2-1400";
+            if (mins >= 9 * 60) return todayStr + "-SLOT1-0900";
+            const yesterday = new Date(now.getTime() - 86400000).toDateString();
+            return yesterday + "-SLOT3-2030";
         }
 
         async function checkDailySchedule() {
@@ -265,35 +317,32 @@
             if (!state.parts || state.parts.length === 0) return;
 
             const activeSlot = getCurrentSlotTag();
-
-            // Initialize slot if missing
             if (!state.lastDropSlot) {
                 state.lastDropSlot = activeSlot;
                 saveVaultState(state);
                 return;
             }
 
-            // If we entered a new daily time window (9 AM, 2 PM, or 8:30 PM)
             if (state.lastDropSlot !== activeSlot) {
                 state.lastDropSlot = activeSlot;
                 saveVaultState(state);
 
-                await triggerPhoneNotification("WatchWorthy", "Got some movies for you!");
+                await triggerPhoneNotification("WatchWorthy", "Hey, got some movies for you! Wanna see?");
 
                 if (state.interactedWithCurrent) {
-                    // User checked a box or tapped Next on the previous slot -> Advance to next part!
-                    await deliverNextPart("🔥 New Scheduled Drop Unlocked");
+                    // User interacted (checked a box or tapped Next) -> Unlock the next part!
+                    await deliverNextPart("🔥 Scheduled Vault Drop");
                 } else {
-                    // User did NOT interact yet -> Stay on current part so they never miss it!
+                    // User did NOT interact -> Stay on the exact same part until they interact!
                     const currentPart = state.parts[state.currentPartIndex] || state.parts[0];
-                    addMessage(renderPartHTML(currentPart, state, "📌 Waiting For You (Check a box to advance)"), "ai");
+                    addMessage(renderPartHTML(currentPart, state, "📌 Waiting For You (Check a box or tap Next)"), "ai");
                     setTimeout(injectPosters, 50);
                 }
             }
         }
 
-        // Restore current part on page open + check schedule
-        window.addEventListener('load', () => {
+        window.addEventListener('load', async () => {
+            await syncFromFirebaseOnBoot();
             const state = getVaultState();
             if (state.parts && state.parts.length > 0) {
                 const currentPart = state.parts[state.currentPartIndex] || state.parts[0];
@@ -304,7 +353,6 @@
             setInterval(checkDailySchedule, 30000);
         });
 
-        // Also check immediately when user unlocks phone or switches back to the app tab
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible') {
                 checkDailySchedule();
@@ -319,6 +367,7 @@
             chat.scrollTop = chat.scrollHeight;
         }
 
+        // 6. Client-Side Poster Engine (AniList + iTunes + TVMaze + Tap Here Fallback)
         async function fetchWithTimeout(url, options = {}, ms = 3000) {
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), ms);
@@ -357,7 +406,6 @@
                 if (!textContentDiv || !posterContainer) return;
                 
                 let isMovieTag = label.dataset.ismovie === "true";
-                
                 let cleanTitle = "";
                 const boldTag = textContentDiv.querySelector('b');
                 if (boldTag) {
@@ -367,10 +415,7 @@
                     cleanTitle = rawText.split(/\(\d{4}\)|\-/)[0].trim();
                 }
                 
-                if (!cleanTitle) {
-                    posterContainer.innerHTML = `<div style="width:90px; height:130px; background:#161b22; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:11px; color:#8b949e;">No Title</div>`;
-                    return;
-                }
+                if (!cleanTitle) return;
 
                 let imgUrl = customPosters[cleanTitle];
 
@@ -409,11 +454,7 @@
                     let queries = [variant1, variant2, variant3];
                     for (let q of queries) {
                         if (!q) continue;
-                        if (isMovieTag) {
-                            imgUrl = await fetchMoviesAndShows(q);
-                        } else {
-                            imgUrl = await fetchAniList(q);
-                        }
+                        imgUrl = isMovieTag ? await fetchMoviesAndShows(q) : await fetchAniList(q);
                         if (imgUrl) break;
                     }
                 }
@@ -431,15 +472,23 @@
             await Promise.all(promises);
         }
 
-        // Priority User Search -> Calls AI ONCE for 35 movies, slices into 7 parts locally
+        // 7. Manual Priority Search (Pure 7-Part Batch Now + Holds Previous Unchecked Parts for Later Shuffle)
         async function send() {
             const text = input.value.trim();
-            if(!text) return;
+            if (!text) return;
             
-            const checkedMoviesList = getCheckedMovies();
             const state = getVaultState();
 
-            state.shownButUnchecked = state.shownButUnchecked.filter(m => !state.psychologicalMap.includes(m.title));
+            // Save any unseen parts + unchecked movies from the previous queue into heldBackgroundPool
+            // so this manual search gives 100% pure results now, and shuffles leftovers after!
+            const remainingPartsMovies = (state.parts || []).slice((state.currentPartIndex || 0) + 1).flat();
+            const checkedLower = new Set(state.checkedMovies.map(t => t.toLowerCase()));
+            const toHold = [...state.uncheckedPool, ...remainingPartsMovies].filter(
+                m => m && m.title && !checkedLower.has(m.title.toLowerCase())
+            );
+            state.heldBackgroundPool = deduplicateMovies([...state.heldBackgroundPool, ...toHold], checkedLower);
+            state.uncheckedPool = [];
+
             if (!state.vibeHistory.includes(text)) {
                 state.vibeHistory.push(text);
             }
@@ -449,13 +498,13 @@
             input.value = "";
 
             const typingId = "typing-" + Date.now();
-            chat.innerHTML += `<div id="${typingId}" class="message msg-ai"><i>Building 35-movie vault for "${text}"...</i></div>`;
+            chat.innerHTML += `<div id="${typingId}" class="message msg-ai"><i>Updating Psychological Map & generating 35-movie vault...</i></div>`;
             chat.scrollTop = chat.scrollHeight;
 
             try {
                 const excludeList = [
-                    ...state.psychologicalMap,
-                    ...state.shownButUnchecked.map(m => m.title)
+                    ...state.checkedMovies,
+                    ...state.heldBackgroundPool.map(m => m.title)
                 ];
 
                 const res = await fetch(BACKEND_URL, {
@@ -464,7 +513,8 @@
                     body: JSON.stringify({
                         license_key: licenseKey,
                         user_input: text,
-                        checked_movies: checkedMoviesList,
+                        psychological_map: state.psychologicalMapText,
+                        checked_movies: state.checkedMovies,
                         vibe_history: state.vibeHistory,
                         exclude_titles: excludeList
                     })
@@ -474,21 +524,25 @@
                 const typingIndicator = document.getElementById(typingId);
                 if (typingIndicator) typingIndicator.remove();
 
-                // ONLY overwrite vault if we received a valid batch of real movies!
-                if (data.status === "success" && Array.isArray(data.batch) && data.batch.length >= 2) {
-                    state.parts = chunkIntoParts(data.batch, 5);
+                if (data.status === "success" && Array.isArray(data.batch) && data.batch.length >= 5) {
+                    const cleanBatch = deduplicateMovies(data.batch, checkedLower);
+                    // Pure 7 parts (35 movies) strictly for what the user just asked for!
+                    state.parts = chunkIntoParts(cleanBatch, 5);
                     state.currentPartIndex = 0;
                     state.interactedWithCurrent = false;
                     state.lastDropSlot = getCurrentSlotTag();
+                    if (data.psychological_map) {
+                        state.psychologicalMapText = data.psychological_map;
+                    }
 
                     const firstPart = state.parts[0];
                     recordPartShown(firstPart, state);
                     saveVaultState(state);
 
-                    addMessage(renderPartHTML(firstPart, state), "ai");
+                    addMessage(renderPartHTML(firstPart, state, "Your Recommendations"), "ai");
                     setTimeout(injectPosters, 50);
                 } else {
-                    addMessage(`⚠️ ${data.message || "Could not load batch. Tap Send to try again."}`, "ai");
+                    addMessage(`⚠️ ${data.message || "Could not load batch. Try again in a few seconds."}`, "ai");
                 }
             } catch (e) {
                 const typingIndicator = document.getElementById(typingId);
@@ -497,14 +551,14 @@
             }
         }
 
-        // Delivers Next Part from Local Browser Cache (0 API Calls until all 7 parts finish!)
+        // 8. Instant Next Part Delivery + Automatic 13-Part Snowball Shuffle When Parts End
         async function deliverNextPart(headerLabel = "Your Recommendations") {
-            getCheckedMovies();
             const state = getVaultState();
 
+            // Serve next waiting part from the queue (0 API Calls!)
             if (state.parts && state.currentPartIndex + 1 < state.parts.length) {
                 state.currentPartIndex += 1;
-                state.interactedWithCurrent = false;
+                state.interactedWithCurrent = false; // Locks until user interacts with this new part
                 const nextPart = state.parts[state.currentPartIndex];
                 recordPartShown(nextPart, state);
                 saveVaultState(state);
@@ -514,16 +568,23 @@
                 return;
             }
 
-            // All parts finished -> Trigger Snowball Recycle (Unchecked + 35 New Movies shuffled into 13+ Parts)
+            // ALL PARTS ENDED!
+            // Automatically fetch 35 new movies using updated Psychological Map + checked movies,
+            // combine with all unchecked movies + held background movies, shuffle randomly, and split into 13+ parts!
             const typingId = "typing-" + Date.now();
-            chat.innerHTML += `<div id="${typingId}" class="message msg-ai"><i>All parts finished! Shuffling unchecked titles with 35 new AI picks...</i></div>`;
+            chat.innerHTML += `<div id="${typingId}" class="message msg-ai"><i>All parts finished! Evolving Psychological Map & shuffling unchecked movies with 35 new picks...</i></div>`;
             chat.scrollTop = chat.scrollHeight;
 
             try {
-                state.shownButUnchecked = state.shownButUnchecked.filter(m => !state.psychologicalMap.includes(m.title));
+                const checkedLower = new Set(state.checkedMovies.map(t => t.toLowerCase()));
+                const carryOverUnchecked = deduplicateMovies(
+                    [...state.uncheckedPool, ...state.heldBackgroundPool],
+                    checkedLower
+                );
+
                 const excludeList = [
-                    ...state.psychologicalMap,
-                    ...state.shownButUnchecked.map(m => m.title)
+                    ...state.checkedMovies,
+                    ...carryOverUnchecked.map(m => m.title)
                 ];
 
                 const res = await fetch(BACKEND_URL, {
@@ -532,7 +593,8 @@
                     body: JSON.stringify({
                         license_key: licenseKey,
                         user_input: "[REFILL_VAULT]",
-                        checked_movies: state.psychologicalMap,
+                        psychological_map: state.psychologicalMapText,
+                        checked_movies: state.checkedMovies,
                         vibe_history: state.vibeHistory,
                         exclude_titles: excludeList
                     })
@@ -541,10 +603,20 @@
                 const typingIndicator = document.getElementById(typingId);
                 if (typingIndicator) typingIndicator.remove();
 
-                if (data.status === "success" && Array.isArray(data.batch) && data.batch.length >= 2) {
-                    const combinedPool = shuffleArray([...state.shownButUnchecked, ...data.batch]);
-                    state.shownButUnchecked = [];
-                    state.parts = chunkIntoParts(combinedPool, 5);
+                if (data.status === "success" && Array.isArray(data.batch) && data.batch.length >= 5) {
+                    if (data.psychological_map) {
+                        state.psychologicalMapText = data.psychological_map;
+                    }
+                    // Combine all unchecked carry-overs + 35 brand-new AI movies, deduplicate, and shuffle!
+                    const combinedUnique = deduplicateMovies(
+                        [...carryOverUnchecked, ...data.batch],
+                        checkedLower
+                    );
+                    const shuffledPool = shuffleArray(combinedUnique);
+
+                    state.uncheckedPool = [];
+                    state.heldBackgroundPool = [];
+                    state.parts = chunkIntoParts(shuffledPool, 5);
                     state.currentPartIndex = 0;
                     state.interactedWithCurrent = false;
                     state.lastDropSlot = getCurrentSlotTag();
