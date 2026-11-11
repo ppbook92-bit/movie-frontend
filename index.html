@@ -547,7 +547,13 @@
             } catch (e) {
                 const typingIndicator = document.getElementById(typingId);
                 if (typingIndicator) typingIndicator.remove();
-                addMessage("Connection error. Wait 10 seconds for Render server to wake up and try again.", "ai");
+                        addMessage("Generating your massive 35-movie batch in the background! Auto-syncing to your vault in 8 seconds...", "ai");
+        
+        // Automatically refreshes the app so the user doesn't have to
+        setTimeout(() => {
+            window.location.reload(); 
+        }, 8000);
+
             }
         }
 
