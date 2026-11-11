@@ -3,7 +3,11 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-    event.waitUntil(self.clients.claim());
+    event.waitUntil(
+        caches.keys().then((cacheNames) => {
+            return Promise.all(cacheNames.map((cache) => caches.delete(cache)));
+        }).then(() => self.clients.claim())
+    );
 });
 
 self.addEventListener('push', (event) => {
@@ -18,7 +22,8 @@ self.addEventListener('push', (event) => {
     event.waitUntil(
         self.registration.showNotification(data.title || 'WatchWorthy', {
             body: data.body || 'Got some movies for you!',
-            icon: 'icon-192.png'
+            icon: 'icon-192.png',
+            vibrate: [200, 100, 200]
         })
     );
 });
