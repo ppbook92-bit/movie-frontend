@@ -6,26 +6,24 @@
     <link rel="stylesheet" href="style.css">
     <meta name="theme-color" content="#0d1117">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>WatchWorthy</title>
+    <title>Movies & Series & Animes Recommendations</title>
 </head>
 <body>
     <header>
-        WatchWorthy <span style="font-size: 10px; color: #00ffcc;">v7.0</span>
+        Movies & Series & Animes Recommendations <span style="font-size: 10px; color: #00ffcc;">v7.0</span>
         <div class="header-btns">
-            <button id="notifyBtn" class="action-btn" onclick="requestPush()">Drop Now</button>
+            <button id="notifyBtn" class="action-btn" onclick="requestPush()">Daily Recommendations</button>
             <button id="installBtn" class="action-btn">Install App</button>
         </div>
     </header>
     
     <div id="chat-container">
-        <div class="message msg-ai">Drop a movie or anime you like, or tell me the exact psychological vibe you are hunting for[span_0](start_span)[span_0](end_span)[span_1](start_span)[span_1](end_span).</div>
+        <div class="message msg-ai">Drop a movie or anime you like, or tell me the exact psychological vibe you are hunting for </div>
     </div>
     
     <div id="input-area">
         <input type="text" id="userInput" placeholder="Type a movie or feeling..." onkeypress="if(event.key === 'Enter') send()">
         <button class="send-btn" onclick="send()">Send</button>
-        <button class="next-btn" onclick="deliverNextPart()" style="margin-left: 5px; background: #00bcd4;">Next Part ➡️</button>
-
     </div>
 
     <!-- Firebase SDKs (Firestore Cloud Database) -->
@@ -246,7 +244,8 @@
             </div>
             ${cards}
             <div style="margin-top: 10px; text-align: center;">
-                <button class="action-btn" style="display:inline-block; background:#238636; color:white; border:none; padding:8px 16px; border-radius:6px; font-weight:bold; cursor:pointer;" onclick="requestNextVault()">Get Next Vault Drop</button>
+                <button class="action-btn" style="display:inline-block; background:#238636; color:white; border:none; padding:8px 16px; border-radius:6px; font-weight:bold; cursor:pointer;" onclick="deliverNextPart()">Get Next Vault Drop</button>
+
             </div>`;
         }
 
