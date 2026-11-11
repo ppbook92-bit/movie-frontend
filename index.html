@@ -10,7 +10,7 @@
 </head>
 <body>
     <header>
-        Movies & Series & Animes Recommendations <span style="font-size: 10px; color: #00ffcc;">v7.0</span>
+        Movies & Series & Animes Recommendations <span style="font-size: 10px; color: #00ffcc;">v7.1</span>
         <div class="header-btns">
             <button id="notifyBtn" class="action-btn" onclick="requestPush()">Daily Recommendations</button>
             <button id="installBtn" class="action-btn">Install App</button>
@@ -51,7 +51,7 @@
 
         // 2. Service Worker & Install Button Setup
         if ('serviceWorker' in navigator) { 
-            navigator.serviceWorker.register('sw.js?v=7.0').then(reg => { 
+            navigator.serviceWorker.register('sw.js?v=7.1').then(reg => { 
                 reg.update(); 
             }).catch(err => console.log('SW fail:', err));
         }
@@ -123,13 +123,19 @@
             }
         }
 
+        // FIXED: Firestore does not allow nested arrays (parts = array of arrays),
+        // so the whole state is saved as one JSON string. try/catch stops any
+        // cloud error from ever blocking the screen.
         function saveVaultState(state) {
             localStorage.setItem("ww_vault_v70", JSON.stringify(state));
-            if (db) {
+            if (!db) return;
+            try {
                 db.collection("users").doc(licenseKey).set({
-                    ...state,
+                    vaultJson: JSON.stringify(state),
                     updatedAt: Date.now()
                 }, { merge: true }).catch(err => console.log("Firebase sync quiet err:", err));
+            } catch (e) {
+                console.log("Firebase save skipped:", e);
             }
         }
 
@@ -140,8 +146,10 @@
                 if (doc.exists) {
                     const cloudData = doc.data();
                     const localData = getVaultState();
-                    if ((!localData.parts || localData.parts.length === 0) && cloudData.parts && cloudData.parts.length > 0) {
-                        localStorage.setItem("ww_vault_v70", JSON.stringify({ ...getDefaultState(), ...cloudData }));
+                    let cloudState = null;
+                    try { cloudState = cloudData.vaultJson ? JSON.parse(cloudData.vaultJson) : null; } catch (e) {}
+                    if (cloudState && (!localData.parts || localData.parts.length === 0) && cloudState.parts && cloudState.parts.length > 0) {
+                        localStorage.setItem("ww_vault_v70", JSON.stringify({ ...getDefaultState(), ...cloudState }));
                     }
                 }
             } catch (e) {
@@ -240,7 +248,6 @@
                 <button class="action-btn" style="display:inline-block; background:#238636; color:white; border:none; padding:8px 16px; border-radius:6px; font-weight:bold; cursor:pointer;" onclick="deliverNextPart()">Next Recommendations</button>
             </div>`;
         }
-
         // 5. Notifications & Daily Schedule Engine
         async function triggerPhoneNotification(title, bodyText) {
             if (!('Notification' in window) || Notification.permission !== 'granted') return;
