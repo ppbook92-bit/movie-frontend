@@ -123,9 +123,6 @@
             }
         }
 
-        // FIXED: Firestore does not allow nested arrays (parts = array of arrays),
-        // so the whole state is saved as one JSON string. try/catch stops any
-        // cloud error from ever blocking the screen.
         function saveVaultState(state) {
             localStorage.setItem("ww_vault_v70", JSON.stringify(state));
             if (!db) return;
@@ -239,13 +236,21 @@
                 </div>`;
             });
 
+            const totalParts = (state.parts && state.parts.length) ? state.parts.length : 1;
+            const currentNum = (state.currentPartIndex || 0) + 1;
+            const prevBtnHtml = (state.currentPartIndex > 0)
+                ? `<button class="action-btn" style="display:inline-block; background:#30363d; color:white; border:1px solid #484f58; padding:8px 14px; border-radius:6px; font-weight:bold; cursor:pointer; margin-right:8px;" onclick="deliverPrevPart()">⬅ Previous</button>`
+                : ``;
+
             return `
             <div style="margin-bottom: 8px; font-weight: bold; color: #00ffcc; display:flex; justify-content:space-between; align-items:center;">
                 <span>${customHeader}</span>
+                <span style="font-size: 11px; color: #8b949e;">Part ${currentNum}/${totalParts}</span>
             </div>
             ${cards}
             <div class="next-wrap" style="margin-top: 10px; text-align: center;">
-                <button class="action-btn" style="display:inline-block; background:#238636; color:white; border:none; padding:8px 16px; border-radius:6px; font-weight:bold; cursor:pointer;" onclick="deliverNextPart()">Next Recommendations</button>
+                ${prevBtnHtml}
+                <button class="action-btn" style="display:inline-block; background:#238636; color:white; border:none; padding:8px 16px; border-radius:6px; font-weight:bold; cursor:pointer;" onclick="deliverNextPart()">Next Recommendations ➡</button>
             </div>`;
         }
         // 5. Notifications & Daily Schedule Engine
@@ -479,7 +484,7 @@
                     }
                 }
 
-                const fallbackHtml = `<a href='https://www.google.com/search?q=${encodeURIComponent(cleanTitle + " poster")}' target='_blank' style='text-decoration:none;'><div style='width:90px; height:130px; background:linear-gradient(135deg, #1f2937, #111827); border-radius:6px; border:1px solid #374151; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:5px;'><span style='font-size:24px; margin-bottom:4px;'>🔍</span><span style='font-size:12px; color:#00ffcc; font-weight:bold;'>Tap Here</span></div></a>`;
+                const fallbackHtml = `<a href='https://www.google.com/search?q=${encodeURIComponent(cleanTitle + " poster")}' target='_blank' style='text-decoration:none;'><div style='width:90px; height:130px; background:linear-gradient(135deg, #1f2937, #111827); border-radius:6px; border:1px solid #374151; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:5px;'><span style='font-size:24px; margin-bottom:4px;'>🔍</span><span style='font-size:24px; color:#00ffcc; font-weight:bold; font-size:12px;'>Tap Here</span></div></a>`;
 
                 if (!imgUrl) {
                     posterContainer.innerHTML = fallbackHtml;
@@ -570,7 +575,20 @@
             }
         }
 
-        // 8. Instant Next Part Delivery (new part is ADDED below the old ones)
+        // 8. Instant Previous & Next Part Delivery
+        function deliverPrevPart() {
+            const state = getVaultState();
+            if (!state.parts || state.currentPartIndex <= 0) return;
+
+            state.currentPartIndex -= 1;
+            const prevPart = state.parts[state.currentPartIndex];
+            saveVaultState(state);
+
+            const msg = addMessage(renderPartHTML(prevPart, state, "Previous Recommendations"), "ai");
+            setTimeout(injectPosters, 50);
+            msg.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+
         async function deliverNextPart(headerLabel = "Your Recommendations") {
             const state = getVaultState();
             state.interactedWithCurrent = true;
