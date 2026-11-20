@@ -1,0 +1,243 @@
+// ==========================================
+// THE TRUNK: main.js
+// Connects and coordinates all feature branches
+// ==========================================
+
+import { CONFIG } from './config.js';
+import { initFirebase, syncFromFirebaseOnBoot } from './branches/firebase.js';
+import { 
+    getLicenseKey, 
+    getDefaultState, 
+    getVaultState, 
+    saveVaultStateLocally, 
+    saveVaultState, 
+    syncCheck 
+} from './branches/storage.js';
+import { 
+    deduplicateMovies, 
+    shuffleArray, 
+    chunkIntoParts, 
+    recordPartShown 
+} from './branches/movies.js';
+import { injectPosters } from './branches/posters.js';
+import { 
+    initServiceWorker, 
+    setupInstallPrompt, 
+    setupNotifyButton, 
+    triggerPhoneNotification, 
+    requestPush 
+} from './branches/pwa.js';
+import { 
+    addMessage, 
+    showTyping, 
+    removeTyping, 
+    renderPartHTML 
+} from './branches/ui.js';
+import { sendChatMessage, requestVaultRefill } from './branches/api.js';
+import { initScheduler, getCurrentSlotTag } from './branches/scheduler.js';
+
+// 1. Initialize Core State & Services
+const licenseKey = getLicenseKey();
+const db = initFirebase(CONFIG.FIREBASE);
+
+// 2. DOM Elements
+const chatContainer = document.getElementById("chat-container");
+const inputElement = document.getElementById("userInput");
+const installBtn = document.getElementById('installBtn');
+const notifyBtn = document.getElementById('notifyBtn');
+
+// 3. User Actions / Coordinators
+export async function send() {
+    const text = inputElement ? inputElement.value.trim() : "";
+    if (!text) return;
+
+    const state = getVaultState();
+
+    const remainingPartsMovies = (state.parts || []).slice((state.currentPartIndex || 0) + 1).flat();
+    const checkedLower = new Set((state.checkedMovies || []).map(t => t.toLowerCase()));
+    const toHold = [...state.uncheckedPool, ...remainingPartsMovies].filter(
+        m => m && m.title && !checkedLower.has(m.title.toLowerCase())
+    );
+    state.heldBackgroundPool = deduplicateMovies([...state.heldBackgroundPool, ...toHold], checkedLower);
+    state.uncheckedPool = [];
+
+    if (!state.vibeHistory.includes(text)) {
+        state.vibeHistory.push(text);
+    }
+    saveVaultState(state, db, licenseKey);
+
+    addMessage(text, "user", chatContainer);
+    if (inputElement) inputElement.value = "";
+
+    const typingId = showTyping("Finding recommendations for you...", chatContainer);
+
+    try {
+        const excludeList = [
+            ...(state.checkedMovies || []),
+            ...state.heldBackgroundPool.map(m => m.title)
+        ];
+
+        const data = await sendChatMessage({
+            text,
+            state,
+            licenseKey,
+            excludeList
+        });
+
+        removeTyping(typingId);
+
+        if (data.status === "success" && Array.isArray(data.batch) && data.batch.length >= 5) {
+            const cleanBatch = deduplicateMovies(data.batch, checkedLower);
+            state.parts = chunkIntoParts(cleanBatch, 5);
+            state.currentPartIndex = 0;
+            state.interactedWithCurrent = true;
+            state.lastDropSlot = getCurrentSlotTag();
+            if (data.psychological_map) {
+                state.psychologicalMapText = data.psychological_map;
+            }
+
+            const firstPart = state.parts[0];
+            recordPartShown(firstPart, state);
+            saveVaultState(state, db, licenseKey);
+
+            addMessage(renderPartHTML(firstPart, state, "Your Recommendations"), "ai", chatContainer);
+            setTimeout(injectPosters, 50);
+        } else {
+            addMessage(`⚠️ ${data.message || "Could not load recommendations. Try again in a few seconds."}`, "ai", chatContainer);
+        }
+    } catch (e) {
+        removeTyping(typingId);
+        addMessage("Still finding your recommendations... syncing in a few seconds!", "ai", chatContainer);
+
+        setTimeout(() => {
+            window.location.reload(); 
+        }, 8000);
+    }
+}
+
+export function deliverPrevPart() {
+    const state = getVaultState();
+    if (!state.parts || state.currentPartIndex <= 0) return;
+
+    state.currentPartIndex -= 1;
+    const prevPart = state.parts[state.currentPartIndex];
+    saveVaultState(state, db, licenseKey);
+
+    const msg = addMessage(renderPartHTML(prevPart, state, "Previous Recommendations"), "ai", chatContainer);
+    setTimeout(injectPosters, 50);
+    if (msg) msg.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+export async function deliverNextPart(headerLabel = "Your Recommendations") {
+    const state = getVaultState();
+    state.interactedWithCurrent = true;
+
+    if (state.parts && state.currentPartIndex + 1 < state.parts.length) {
+        state.currentPartIndex += 1;
+        const nextPart = state.parts[state.currentPartIndex];
+        recordPartShown(nextPart, state);
+        saveVaultState(state, db, licenseKey);
+
+        const msg = addMessage(renderPartHTML(nextPart, state, headerLabel), "ai", chatContainer);
+        setTimeout(injectPosters, 50);
+        if (msg) msg.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+    }
+
+    const typingId = showTyping("Loading more recommendations...", chatContainer);
+
+    try {
+        const checkedLower = new Set((state.checkedMovies || []).map(t => t.toLowerCase()));
+        const carryOverUnchecked = deduplicateMovies(
+            [...state.uncheckedPool, ...state.heldBackgroundPool],
+            checkedLower
+        );
+
+        const excludeList = [
+            ...(state.checkedMovies || []),
+            ...carryOverUnchecked.map(m => m.title)
+        ];
+
+        const data = await requestVaultRefill({
+            state,
+            licenseKey,
+            excludeList
+        });
+
+        removeTyping(typingId);
+
+        if (data.status === "success" && Array.isArray(data.batch) && data.batch.length >= 5) {
+            if (data.psychological_map) {
+                state.psychologicalMapText = data.psychological_map;
+            }
+            const combinedUnique = deduplicateMovies(
+                [...carryOverUnchecked, ...data.batch],
+                checkedLower
+            );
+            const shuffledPool = shuffleArray(combinedUnique);
+
+            state.uncheckedPool = [];
+            state.heldBackgroundPool = [];
+            state.parts = chunkIntoParts(shuffledPool, 5);
+            state.currentPartIndex = 0;
+            state.lastDropSlot = getCurrentSlotTag();
+
+            const firstPart = state.parts[0];
+            recordPartShown(firstPart, state);
+            saveVaultState(state, db, licenseKey);
+
+            const msg = addMessage(renderPartHTML(firstPart, state, "More Recommendations"), "ai", chatContainer);
+            setTimeout(injectPosters, 50);
+            if (msg) msg.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else {
+            addMessage(`⚠️ ${data.message || "Could not load more right now. Try again in a moment."}`, "ai", chatContainer);
+        }
+    } catch (e) {
+        removeTyping(typingId);
+        addMessage("Still loading more picks... syncing in a few seconds!", "ai", chatContainer);
+        setTimeout(() => {
+            window.location.reload(); 
+        }, 8000);
+    }
+}
+
+export function handleSyncCheck(checkbox) {
+    syncCheck(checkbox, db, licenseKey);
+}
+
+export function handleRequestPush() {
+    requestPush(licenseKey, (text, sender) => addMessage(text, sender, chatContainer), notifyBtn);
+}
+
+// 4. Attach to Window for Full Backward Compatibility
+window.send = send;
+window.deliverPrevPart = deliverPrevPart;
+window.deliverNextPart = deliverNextPart;
+window.syncCheck = handleSyncCheck;
+window.requestPush = handleRequestPush;
+
+// 5. Bootstrap App on Load
+window.addEventListener('load', async () => {
+    initServiceWorker();
+    setupInstallPrompt(installBtn);
+    setupNotifyButton(notifyBtn);
+
+    await syncFromFirebaseOnBoot(db, licenseKey, getVaultState, getDefaultState, saveVaultStateLocally);
+
+    const state = getVaultState();
+    if (state.parts && state.parts.length > 0) {
+        const currentPart = state.parts[state.currentPartIndex] || state.parts[0];
+        addMessage(renderPartHTML(currentPart, state, "Your Recommendations"), "ai", chatContainer);
+        setTimeout(injectPosters, 50);
+    }
+
+    initScheduler({
+        getVaultState,
+        saveVaultState: (s) => saveVaultState(s, db, licenseKey),
+        triggerPhoneNotification,
+        deliverNextPart,
+        renderPartHTML,
+        addMessage: (t, s) => addMessage(t, s, chatContainer),
+        injectPosters
+    });
+});

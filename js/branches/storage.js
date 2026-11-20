@@ -1,0 +1,63 @@
+// Branch: Local Storage & Vault State Management
+import { CONFIG } from '../config.js';
+import { saveToFirebase } from './firebase.js';
+
+export function getLicenseKey() {
+    let licenseKey = localStorage.getItem(CONFIG.LICENSE_STORAGE_KEY);
+    if (!licenseKey) {
+        licenseKey = "user_" + Math.random().toString(36).substring(2, 15);
+        localStorage.setItem(CONFIG.LICENSE_STORAGE_KEY, licenseKey);
+    }
+    return licenseKey;
+}
+
+export function getDefaultState() {
+    return {
+        parts: [],
+        currentPartIndex: 0,
+        interactedWithCurrent: false,
+        uncheckedPool: [],
+        heldBackgroundPool: [],
+        checkedMovies: [],
+        psychologicalMapText: "",
+        vibeHistory: [],
+        lastDropSlot: ""
+    };
+}
+
+export function getVaultState() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(CONFIG.VAULT_STORAGE_KEY));
+        return saved ? { ...getDefaultState(), ...saved } : getDefaultState();
+    } catch (e) {
+        return getDefaultState();
+    }
+}
+
+export function saveVaultStateLocally(state) {
+    localStorage.setItem(CONFIG.VAULT_STORAGE_KEY, JSON.stringify(state));
+}
+
+export function saveVaultState(state, db, licenseKey) {
+    saveVaultStateLocally(state);
+    if (db && licenseKey) {
+        saveToFirebase(db, licenseKey, state);
+    }
+}
+
+export function syncCheck(checkbox, db, licenseKey) {
+    const state = getVaultState();
+    const title = checkbox.value;
+
+    if (checkbox.checked) {
+        if (!state.checkedMovies.includes(title)) {
+            state.checkedMovies.push(title);
+        }
+        state.uncheckedPool = state.uncheckedPool.filter(m => m.title !== title);
+        state.heldBackgroundPool = state.heldBackgroundPool.filter(m => m.title !== title);
+        state.interactedWithCurrent = true;
+    } else {
+        state.checkedMovies = state.checkedMovies.filter(t => t !== title);
+    }
+    saveVaultState(state, db, licenseKey);
+}
