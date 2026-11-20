@@ -3,7 +3,7 @@ import { CONFIG } from '../config.js';
 
 export function initServiceWorker() {
     if ('serviceWorker' in navigator) { 
-        navigator.serviceWorker.register('sw.js?v=7.1').then(reg => { 
+        navigator.serviceWorker.register('sw.js?v=7.2').then(reg => { 
             reg.update(); 
         }).catch(err => console.log('SW fail:', err));
     }
@@ -80,6 +80,12 @@ export async function requestPush(licenseKey, addMessage, notifyBtn) {
 
         try {
             const reg = await navigator.serviceWorker.ready;
+            // Unsubscribe any stale key to allow smooth VAPID key rotation
+            const existingSub = await reg.pushManager.getSubscription();
+            if (existingSub) {
+                try { await existingSub.unsubscribe(); } catch(e) {}
+            }
+
             const sub = await reg.pushManager.subscribe({
                 userVisibleOnly: true,
                 applicationServerKey: urlBase64ToUint8Array(CONFIG.PUBLIC_VAPID_KEY)
@@ -90,7 +96,7 @@ export async function requestPush(licenseKey, addMessage, notifyBtn) {
                 body: JSON.stringify({ license_key: licenseKey, subscription: sub })
             });
         } catch (err) {
-            console.log("Push sub saved locally:", err);
+            console.log("Push sub registration error:", err);
         }
     } else {
         addMessage("❌ Notifications blocked. Please allow them in your browser settings.", "ai");

@@ -10,7 +10,7 @@ export const CONFIG = {
     },
     BACKEND_URL: "https://movie-backend-api-993j.onrender.com/api/chat",
     SUBSCRIBE_URL: "https://movie-backend-api-993j.onrender.com/api/subscribe",
-    PUBLIC_VAPID_KEY: "BH_8tqN140h0I-23BBeCHGr8FSIGZRyYRLDhL9DAHkvTDJ2SCfP22_fBSPb6XRJ1UjvPCt5wZaN4eW6IXhMxmE0",
+    PUBLIC_VAPID_KEY: "BGOaPRgOaYe3JmZJs8rnLgEWRwfzvOIudCcBC4QtvX2z4pMiuqx9ititfYp5GHKj2TBawBVPIbX928qzTiX-B4g",
     VAULT_STORAGE_KEY: "ww_vault_v70",
     LICENSE_STORAGE_KEY: "watchworthy_license",
     CUSTOM_POSTERS: {
