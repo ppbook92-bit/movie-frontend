@@ -12,12 +12,37 @@ body {
 header {
     background: #161b22;
     padding: 12px 16px;
-    font-size: 18px;
-    font-weight: bold;
     border-bottom: 1px solid #30363d;
     display: flex;
     justify-content: space-between;
     align-items: center;
+}
+
+.brand-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+    color: #ffffff;
+}
+
+.brand-logo {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    display: block;
+    box-shadow: 0 0 10px rgba(255, 60, 0, 0.35);
+}
+
+.brand-version {
+    font-size: 10px;
+    color: #00ffcc;
+    font-weight: bold;
+    background: rgba(0, 255, 204, 0.1);
+    padding: 2px 6px;
+    border-radius: 4px;
 }
 
 .header-btns {

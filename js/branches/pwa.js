@@ -4,7 +4,7 @@ import { saveSubscriptionToFirestore } from './firebase.js';
 
 export function initServiceWorker() {
     if ('serviceWorker' in navigator) { 
-        navigator.serviceWorker.register('sw.js?v=7.3').then(reg => { 
+        navigator.serviceWorker.register('sw.js?v=7.4').then(reg => { 
             reg.update(); 
         }).catch(err => console.log('SW fail:', err));
     }
@@ -61,7 +61,8 @@ export async function triggerPhoneNotification(title, bodyText) {
             if (reg && reg.showNotification) {
                 await reg.showNotification(title, {
                     body: bodyText,
-                    icon: "https://cdn-icons-png.flaticon.com/512/771/771221.png",
+                    icon: "icons/icon-192.png",
+                    badge: "icons/badge-96.png",
                     vibrate: [200, 100, 200]
                 });
                 return;

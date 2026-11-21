@@ -3,14 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="style.css">
     <meta name="theme-color" content="#0d1117">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Movies & Series & Animes Recommendations</title>
+    <title>ChilliPick: Movie & Anime Recommendations</title>
 </head>
 <body>
     <header>
-        Movies & Series & Animes Recommendations <span style="font-size: 10px; color: #00ffcc;">v7.1</span>
+        <div class="brand-title">
+            <img src="icons/icon.png" class="brand-logo" alt="ChilliPick">
+            <span>ChilliPick</span>
+            <span class="brand-version">v7.3</span>
+        </div>
         <div class="header-btns">
             <button id="installBtn" class="action-btn">Install App</button>
             <button id="notifyBtn" class="action-btn" onclick="requestPush()">Daily Tips</button>

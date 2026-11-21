@@ -11,7 +11,7 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('push', (event) => {
-    let data = { title: 'WatchWorthy', body: 'Hey, got some movies for you! Wanna see?' };
+    let data = { title: 'ChilliPick', body: 'Hey, got some movies for you! Wanna see?' };
     if (event.data) {
         try {
             data = event.data.json();
@@ -20,10 +20,10 @@ self.addEventListener('push', (event) => {
         }
     }
     event.waitUntil(
-        self.registration.showNotification(data.title || 'WatchWorthy', {
+        self.registration.showNotification(data.title || 'ChilliPick', {
             body: data.body || 'Hey, got some movies for you! Wanna see?',
-            icon: 'https://cdn-icons-png.flaticon.com/512/771/771221.png',
-            badge: 'https://cdn-icons-png.flaticon.com/512/771/771221.png',
+            icon: 'icons/icon-192.png',
+            badge: 'icons/badge-96.png',
             vibrate: [200, 100, 200]
         })
     );
