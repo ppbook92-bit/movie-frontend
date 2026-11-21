@@ -22,7 +22,8 @@ self.addEventListener('push', (event) => {
     event.waitUntil(
         self.registration.showNotification(data.title || 'WatchWorthy', {
             body: data.body || 'Hey, got some movies for you! Wanna see?',
-            icon: 'icon-192.png',
+            icon: 'https://cdn-icons-png.flaticon.com/512/771/771221.png',
+            badge: 'https://cdn-icons-png.flaticon.com/512/771/771221.png',
             vibrate: [200, 100, 200]
         })
     );

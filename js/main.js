@@ -25,7 +25,8 @@ import {
     setupInstallPrompt, 
     setupNotifyButton, 
     triggerPhoneNotification, 
-    requestPush 
+    requestPush,
+    autoSyncSubscription
 } from './branches/pwa.js';
 import { 
     addMessage, 
@@ -206,7 +207,7 @@ export function handleSyncCheck(checkbox) {
 }
 
 export function handleRequestPush() {
-    requestPush(licenseKey, (text, sender) => addMessage(text, sender, chatContainer), notifyBtn);
+    requestPush(licenseKey, (text, sender) => addMessage(text, sender, chatContainer), notifyBtn, db);
 }
 
 // 4. Attach to Window for Full Backward Compatibility
@@ -221,6 +222,9 @@ window.addEventListener('load', async () => {
     initServiceWorker();
     setupInstallPrompt(installBtn);
     setupNotifyButton(notifyBtn);
+
+    // Auto-sync push subscription with current VAPID keys on boot
+    autoSyncSubscription(licenseKey, db);
 
     await syncFromFirebaseOnBoot(db, licenseKey, getVaultState, getDefaultState, saveVaultStateLocally);
 
