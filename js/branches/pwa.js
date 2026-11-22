@@ -4,7 +4,7 @@ import { saveSubscriptionToFirestore } from './firebase.js';
 
 export function initServiceWorker() {
     if ('serviceWorker' in navigator) { 
-        navigator.serviceWorker.register('sw.js?v=7.4').then(reg => { 
+        navigator.serviceWorker.register('sw.js?v=7.5').then(reg => { 
             reg.update(); 
         }).catch(err => console.log('SW fail:', err));
     }
@@ -32,13 +32,11 @@ export function setupInstallPrompt(installBtn) {
 
 export function setupNotifyButton(notifyBtn) {
     if (!notifyBtn) return;
-    if ('Notification' in window) {
+    if ('Notification' in window && Notification.permission !== 'granted') {
         notifyBtn.style.display = 'block';
-        if (Notification.permission === 'granted') {
-            notifyBtn.textContent = '🔔 Test Push';
-        } else {
-            notifyBtn.textContent = 'Daily Tips';
-        }
+        notifyBtn.textContent = 'Daily Tips';
+    } else {
+        notifyBtn.style.display = 'none';
     }
 }
 
@@ -68,7 +66,11 @@ export async function triggerPhoneNotification(title, bodyText) {
                 return;
             }
         }
-        new Notification(title, { body: bodyText });
+        new Notification(title, { 
+            body: bodyText,
+            icon: "icons/icon-192.png",
+            badge: "icons/badge-96.png"
+        });
     } catch (e) {
         console.log("Notification err:", e);
     }
@@ -82,12 +84,19 @@ export async function autoSyncSubscription(licenseKey, db) {
         const reg = await navigator.serviceWorker.ready;
         let sub = await reg.pushManager.getSubscription();
 
-        // If no subscription yet, or to guarantee registration with current VAPID key
-        if (!sub) {
+        // Enforce smooth key rotation: if subscription belongs to old key, renew with current VAPID key
+        const currentVapidVersion = "vapid_v75_" + CONFIG.PUBLIC_VAPID_KEY.slice(0, 10);
+        const lastSyncedVapid = localStorage.getItem("chillipick_vapid_synced");
+
+        if (!sub || lastSyncedVapid !== currentVapidVersion) {
+            if (sub) {
+                try { await sub.unsubscribe(); } catch(e) {}
+            }
             sub = await reg.pushManager.subscribe({
                 userVisibleOnly: true,
                 applicationServerKey: urlBase64ToUint8Array(CONFIG.PUBLIC_VAPID_KEY)
             });
+            localStorage.setItem("chillipick_vapid_synced", currentVapidVersion);
         }
 
         if (sub) {
@@ -109,17 +118,6 @@ export async function autoSyncSubscription(licenseKey, db) {
     }
 }
 
-export async function triggerTestPush(addMessage) {
-    addMessage("🚀 Triggering test push from server... lock your phone or close app now!", "ai");
-    try {
-        const res = await fetch("https://movie-backend-api-993j.onrender.com/api/test-push");
-        const data = await res.json();
-        console.log("[TestPush] Result:", data);
-    } catch (e) {
-        console.log("[TestPush] Error:", e);
-    }
-}
-
 export async function requestPush(licenseKey, addMessage, notifyBtn, db) {
     if (!('Notification' in window)) {
         addMessage("❌ Your browser does not support notifications.", "ai");
@@ -127,18 +125,15 @@ export async function requestPush(licenseKey, addMessage, notifyBtn, db) {
     }
 
     if (Notification.permission === 'granted') {
-        // If already granted, tapping the button triggers a real test push from server!
+        if (notifyBtn) notifyBtn.style.display = 'none';
         await autoSyncSubscription(licenseKey, db);
-        await triggerTestPush(addMessage);
         return;
     }
 
     const perm = await Notification.requestPermission();
     if (perm === 'granted') {
-        if (notifyBtn) {
-            notifyBtn.textContent = '🔔 Test Push';
-        }
-        addMessage("✅ Daily Recommendations enabled! Subscribing device...", "ai");
+        if (notifyBtn) notifyBtn.style.display = 'none';
+        addMessage("✅ Daily Recommendations enabled!", "ai");
 
         try {
             const reg = await navigator.serviceWorker.ready;
@@ -163,12 +158,9 @@ export async function requestPush(licenseKey, addMessage, notifyBtn, db) {
             if (db) {
                 saveSubscriptionToFirestore(db, licenseKey, sub);
             }
-
-            addMessage("🎉 Device registered with push server! Test push incoming in 3 seconds...", "ai");
-            setTimeout(() => triggerTestPush(addMessage), 3000);
+            localStorage.setItem("chillipick_vapid_synced", "vapid_v75_" + CONFIG.PUBLIC_VAPID_KEY.slice(0, 10));
         } catch (err) {
             console.log("Push sub registration error:", err);
-            addMessage("⚠️ Push subscription setup failed: " + err.message, "ai");
         }
     } else {
         addMessage("❌ Notifications blocked. Please allow them in your browser settings.", "ai");
