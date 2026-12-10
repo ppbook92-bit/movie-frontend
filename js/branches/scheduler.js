@@ -77,6 +77,21 @@ export function getHookingNotificationDetails() {
     }
 }
 
+function pickSpotlightMovie(state) {
+    const watched = new Set((state.checkedMovies || []).map(t => t.toLowerCase()));
+    const saved = new Set((state.watchlist || []).map(m => (m.title || "").toLowerCase()));
+
+    const nextIdx = (state.interactedWithCurrent && state.currentPartIndex + 1 < (state.parts || []).length)
+        ? state.currentPartIndex + 1
+        : (state.currentPartIndex || 0);
+
+    const candidatePart = (state.parts && state.parts[nextIdx]) || (state.parts && state.parts[0]) || [];
+    const fresh = candidatePart.find(
+        m => m && m.title && !watched.has(m.title.toLowerCase()) && !saved.has(m.title.toLowerCase())
+    );
+    return fresh || candidatePart[0] || null;
+}
+
 export async function checkDailySchedule({
     getVaultState,
     saveVaultState,
@@ -100,9 +115,18 @@ export async function checkDailySchedule({
         state.lastDropSlot = activeSlot;
         saveVaultState(state);
 
-        // Fetch dynamic, rich, hooked notification
+        // Fetch dynamic, rich, hooked notification + 1 real spotlight title
         const hook = getHookingNotificationDetails();
-        await triggerPhoneNotification(hook.title, hook.body);
+        const spotlight = pickSpotlightMovie(state);
+
+        if (spotlight && spotlight.title) {
+            const yearTag = spotlight.year ? ` (${spotlight.year})` : "";
+            const notifTitle = `${hook.title}: ${spotlight.title}${yearTag}`;
+            const notifBody = spotlight.desc || hook.body;
+            await triggerPhoneNotification(notifTitle, notifBody, spotlight);
+        } else {
+            await triggerPhoneNotification(hook.title, hook.body, null);
+        }
 
         if (state.interactedWithCurrent) {
             await deliverNextPart("Daily Recommendations");

@@ -2,9 +2,12 @@
 import { CONFIG } from '../config.js';
 import { saveSubscriptionToFirestore } from './firebase.js';
 
+const PENDING_SAVES_CACHE = 'chillipick-pending-saves';
+const PENDING_SAVES_URL = '/pending-saves.json';
+
 export function initServiceWorker() {
     if ('serviceWorker' in navigator) { 
-        navigator.serviceWorker.register('sw.js?v=7.5').then(reg => { 
+        navigator.serviceWorker.register('sw.js?v=7.6').then(reg => { 
             reg.update(); 
         }).catch(err => console.log('SW fail:', err));
     }
@@ -51,18 +54,30 @@ export function urlBase64ToUint8Array(base64String) {
     return outputArray;
 }
 
-export async function triggerPhoneNotification(title, bodyText) {
+export async function triggerPhoneNotification(title, bodyText, spotlightMovie = null) {
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const options = {
+        body: bodyText,
+        icon: "icons/icon-192.png",
+        badge: "icons/badge-96.png",
+        vibrate: [200, 100, 200],
+        data: {
+            movie: spotlightMovie || null,
+            url: "?view=recs"
+        }
+    };
+
+    if (spotlightMovie && spotlightMovie.title) {
+        options.actions = [
+            { action: "save", title: "★ Save" }
+        ];
+    }
+
     try {
         if ('serviceWorker' in navigator) {
             const reg = await navigator.serviceWorker.ready;
             if (reg && reg.showNotification) {
-                await reg.showNotification(title, {
-                    body: bodyText,
-                    icon: "icons/icon-192.png",
-                    badge: "icons/badge-96.png",
-                    vibrate: [200, 100, 200]
-                });
+                await reg.showNotification(title, options);
                 return;
             }
         }
@@ -73,6 +88,39 @@ export async function triggerPhoneNotification(title, bodyText) {
         });
     } catch (e) {
         console.log("Notification err:", e);
+    }
+}
+
+export async function syncPendingNotifSaves(onSaveMovie, onFocusRecs) {
+    // 1. Drain any movies saved silently from notification tray while app was closed
+    if ('caches' in window) {
+        try {
+            const cache = await caches.open(PENDING_SAVES_CACHE);
+            const res = await cache.match(PENDING_SAVES_URL);
+            if (res) {
+                const pending = await res.json();
+                if (Array.isArray(pending) && pending.length > 0) {
+                    pending.forEach((movie) => {
+                        if (movie && movie.title && onSaveMovie) onSaveMovie(movie);
+                    });
+                }
+                await cache.delete(PENDING_SAVES_URL);
+            }
+        } catch (e) {
+            console.log("Pending notif save sync error:", e);
+        }
+    }
+
+    // 2. Listen for live messages from Service Worker when app is open
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.addEventListener('message', (event) => {
+            const msg = event.data || {};
+            if (msg.type === 'SAVE_FROM_NOTIF' && msg.movie && onSaveMovie) {
+                onSaveMovie(msg.movie);
+            } else if (msg.type === 'FOCUS_RECS' && onFocusRecs) {
+                onFocusRecs();
+            }
+        });
     }
 }
 

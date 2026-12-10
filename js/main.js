@@ -28,7 +28,8 @@ import {
     setupNotifyButton, 
     triggerPhoneNotification, 
     requestPush,
-    autoSyncSubscription
+    autoSyncSubscription,
+    syncPendingNotifSaves
 } from './branches/pwa.js';
 import { 
     addMessage, 
@@ -303,6 +304,25 @@ export function handleRequestPush() {
     requestPush(licenseKey, (text, sender) => addMessage(text, sender, chatContainer), notifyBtn, db);
 }
 
+function saveMovieFromNotification(movie) {
+    const state = getVaultState();
+    const alreadySaved = (state.watchlist || []).some(m => m.title === movie.title);
+    if (!alreadySaved) {
+        toggleWatchlist(movie, db, licenseKey);
+        updateWatchlistBadge();
+        renderWatchlistDrawer();
+    }
+}
+
+function focusLatestRecommendations() {
+    if (!chatContainer) return;
+    const aiMsgs = chatContainer.querySelectorAll('.msg-ai');
+    const lastRec = aiMsgs[aiMsgs.length - 1];
+    if (lastRec) {
+        lastRec.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+}
+
 // 4. Attach to Window for Full Backward Compatibility
 window.setMediaMode = setMediaMode;
 window.pickVibe = pickVibe;
@@ -330,13 +350,19 @@ window.addEventListener('load', async () => {
     autoSyncSubscription(licenseKey, db);
 
     await syncFromFirebaseOnBoot(db, licenseKey, getVaultState, getDefaultState, saveVaultStateLocally);
+    await syncPendingNotifSaves(saveMovieFromNotification, focusLatestRecommendations);
     updateWatchlistBadge();
 
     const state = getVaultState();
     if (state.parts && state.parts.length > 0) {
         const currentPart = state.parts[state.currentPartIndex] || state.parts[0];
         addMessage(renderPartHTML(currentPart, state, "Your Recommendations"), "ai", chatContainer);
-        setTimeout(injectPosters, 50);
+        setTimeout(() => {
+            injectPosters();
+            if (window.location.search.includes('view=recs')) {
+                focusLatestRecommendations();
+            }
+        }, 50);
     }
 
     initScheduler({
