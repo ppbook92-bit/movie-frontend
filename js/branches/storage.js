@@ -19,6 +19,7 @@ export function getDefaultState() {
         uncheckedPool: [],
         heldBackgroundPool: [],
         checkedMovies: [],
+        watchlist: [],
         psychologicalMapText: "",
         vibeHistory: [],
         lastDropSlot: ""
@@ -43,6 +44,45 @@ export function saveVaultState(state, db, licenseKey) {
     if (db && licenseKey) {
         saveToFirebase(db, licenseKey, state);
     }
+}
+
+export function toggleWatched(title, db, licenseKey) {
+    const state = getVaultState();
+    const exists = state.checkedMovies.includes(title);
+
+    if (!exists) {
+        state.checkedMovies.push(title);
+        state.uncheckedPool = state.uncheckedPool.filter(m => m.title !== title);
+        state.heldBackgroundPool = state.heldBackgroundPool.filter(m => m.title !== title);
+        state.watchlist = (state.watchlist || []).filter(m => m.title !== title);
+        state.interactedWithCurrent = true;
+    } else {
+        state.checkedMovies = state.checkedMovies.filter(t => t !== title);
+    }
+
+    saveVaultState(state, db, licenseKey);
+    return !exists;
+}
+
+export function toggleWatchlist(item, db, licenseKey) {
+    const state = getVaultState();
+    state.watchlist = state.watchlist || [];
+    const exists = state.watchlist.some(m => m.title === item.title);
+
+    if (!exists) {
+        state.watchlist.unshift({
+            title: item.title,
+            year: item.year || "N/A",
+            desc: item.desc || "",
+            is_movie: item.is_movie !== false
+        });
+        state.interactedWithCurrent = true;
+    } else {
+        state.watchlist = state.watchlist.filter(m => m.title !== item.title);
+    }
+
+    saveVaultState(state, db, licenseKey);
+    return !exists;
 }
 
 export function syncCheck(checkbox, db, licenseKey) {

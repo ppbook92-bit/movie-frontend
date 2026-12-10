@@ -11,7 +11,9 @@ import {
     getVaultState, 
     saveVaultStateLocally, 
     saveVaultState, 
-    syncCheck 
+    syncCheck,
+    toggleWatched,
+    toggleWatchlist
 } from './branches/storage.js';
 import { 
     deduplicateMovies, 
@@ -36,6 +38,12 @@ import {
 } from './branches/ui.js';
 import { sendChatMessage, requestVaultRefill } from './branches/api.js';
 import { initScheduler, getCurrentSlotTag } from './branches/scheduler.js';
+import {
+    updateWatchlistBadge,
+    renderWatchlistDrawer,
+    openWatchlistDrawer,
+    closeWatchlistDrawer
+} from './branches/watchlist.js';
 
 // 1. Initialize Core State & Services
 const licenseKey = getLicenseKey();
@@ -206,6 +214,52 @@ export function handleSyncCheck(checkbox) {
     syncCheck(checkbox, db, licenseKey);
 }
 
+export function handleToggleSaveCard(btn) {
+    const card = btn.closest('.movie-card-label');
+    if (!card) return;
+    const item = {
+        title: card.dataset.title,
+        year: card.dataset.year,
+        desc: card.dataset.desc,
+        is_movie: card.dataset.ismovie === "true"
+    };
+    const isNowSaved = toggleWatchlist(item, db, licenseKey);
+    btn.classList.toggle('active', isNowSaved);
+    btn.textContent = isNowSaved ? '★ Saved' : '+ Save';
+    updateWatchlistBadge();
+}
+
+export function handleToggleWatchedCard(btn) {
+    const card = btn.closest('.movie-card-label');
+    if (!card) return;
+    const title = card.dataset.title;
+    const isNowWatched = toggleWatched(title, db, licenseKey);
+    btn.classList.toggle('active', isNowWatched);
+    btn.textContent = isNowWatched ? '✓ Watched' : '✓ Seen';
+    card.classList.toggle('card-is-watched', isNowWatched);
+
+    if (isNowWatched) {
+        const saveBtn = card.querySelector('.btn-save');
+        if (saveBtn) {
+            saveBtn.classList.remove('active');
+            saveBtn.textContent = '+ Save';
+        }
+    }
+    updateWatchlistBadge();
+}
+
+export function handleMarkWatchlistWatched(title) {
+    toggleWatched(title, db, licenseKey);
+    updateWatchlistBadge();
+    renderWatchlistDrawer();
+}
+
+export function handleRemoveFromWatchlist(title) {
+    toggleWatchlist({ title }, db, licenseKey);
+    updateWatchlistBadge();
+    renderWatchlistDrawer();
+}
+
 export function handleRequestPush() {
     requestPush(licenseKey, (text, sender) => addMessage(text, sender, chatContainer), notifyBtn, db);
 }
@@ -216,6 +270,12 @@ window.deliverPrevPart = deliverPrevPart;
 window.deliverNextPart = deliverNextPart;
 window.syncCheck = handleSyncCheck;
 window.requestPush = handleRequestPush;
+window.toggleSaveCard = handleToggleSaveCard;
+window.toggleWatchedCard = handleToggleWatchedCard;
+window.openWatchlist = openWatchlistDrawer;
+window.closeWatchlist = closeWatchlistDrawer;
+window.markWatchlistWatched = handleMarkWatchlistWatched;
+window.removeFromWatchlist = handleRemoveFromWatchlist;
 
 // 5. Bootstrap App on Load
 window.addEventListener('load', async () => {
@@ -227,6 +287,7 @@ window.addEventListener('load', async () => {
     autoSyncSubscription(licenseKey, db);
 
     await syncFromFirebaseOnBoot(db, licenseKey, getVaultState, getDefaultState, saveVaultStateLocally);
+    updateWatchlistBadge();
 
     const state = getVaultState();
     if (state.parts && state.parts.length > 0) {

@@ -41,22 +41,48 @@ export function removeTyping(typingId) {
 
 export function renderPartHTML(part, state, customHeader = "Your Recommendations") {
     let cards = "";
+    const watchedSet = new Set(state.checkedMovies || []);
+    const savedSet = new Set((state.watchlist || []).map(m => m.title));
+
     (part || []).forEach(rec => {
         const rawTitle = rec.title || "Unknown";
         const safeTitle = rawTitle.replace(/"/g, '&quot;');
+        const safeDesc = (rec.desc || "").replace(/"/g, '&quot;');
         const year = rec.year || "N/A";
         const desc = rec.desc || "";
-        const isMovieStr = rec.is_movie !== false ? "true" : "false";
-        const isChecked = (state.checkedMovies || []).includes(rawTitle) ? "checked" : "";
+        const isMovie = rec.is_movie !== false;
+        const isMovieStr = isMovie ? "true" : "false";
+        const typeLabel = isMovie ? "Movie" : "Anime";
+
+        const isWatched = watchedSet.has(rawTitle);
+        const isSaved = savedSet.has(rawTitle);
+        const trailerUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(rawTitle + " " + year + " official trailer")}`;
 
         cards += `
-        <div class="movie-card-label" data-ismovie="${isMovieStr}">
+        <div class="movie-card-label ${isWatched ? 'card-is-watched' : ''}"
+             data-ismovie="${isMovieStr}"
+             data-title="${safeTitle}"
+             data-year="${year}"
+             data-desc="${safeDesc}">
             <div class="poster-column">
-                <input type="checkbox" class="watch-check" value="${safeTitle}" onchange="syncCheck(this)" ${isChecked}>
                 <div class="poster-container"></div>
             </div>
             <div class="movie-text-content">
-                <b>${rawTitle}</b> (${year}) - ${desc}
+                <div class="card-meta-row">
+                    <span class="type-pill ${isMovie ? 'pill-movie' : 'pill-anime'}">${typeLabel}</span>
+                    <span class="card-year">${year}</span>
+                </div>
+                <div class="card-title-line"><b>${rawTitle}</b></div>
+                <div class="card-desc">${desc}</div>
+                <div class="card-actions">
+                    <button class="card-btn btn-save ${isSaved ? 'active' : ''}" onclick="toggleSaveCard(this)">
+                        ${isSaved ? '★ Saved' : '+ Save'}
+                    </button>
+                    <button class="card-btn btn-watched ${isWatched ? 'active' : ''}" onclick="toggleWatchedCard(this)">
+                        ${isWatched ? '✓ Watched' : '✓ Seen'}
+                    </button>
+                    <a class="card-btn btn-trailer" href="${trailerUrl}" target="_blank" rel="noopener">▶ Trailer</a>
+                </div>
             </div>
         </div>`;
     });
@@ -64,17 +90,17 @@ export function renderPartHTML(part, state, customHeader = "Your Recommendations
     const totalParts = (state.parts && state.parts.length) ? state.parts.length : 1;
     const currentNum = (state.currentPartIndex || 0) + 1;
     const prevBtnHtml = (state.currentPartIndex > 0)
-        ? `<button class="action-btn" style="display:inline-block; background:#30363d; color:white; border:1px solid #484f58; padding:8px 14px; border-radius:6px; font-weight:bold; cursor:pointer; margin-right:8px;" onclick="deliverPrevPart()">⬅ Previous</button>`
+        ? `<button class="action-btn nav-prev-btn" onclick="deliverPrevPart()">⬅ Previous</button>`
         : ``;
 
     return `
-    <div style="margin-bottom: 8px; font-weight: bold; color: #00ffcc; display:flex; justify-content:space-between; align-items:center;">
+    <div class="part-header">
         <span>${customHeader}</span>
-        <span style="font-size: 11px; color: #8b949e;">Part ${currentNum}/${totalParts}</span>
+        <span class="part-counter">Part ${currentNum}/${totalParts}</span>
     </div>
     ${cards}
-    <div class="next-wrap" style="margin-top: 10px; text-align: center;">
+    <div class="next-wrap">
         ${prevBtnHtml}
-        <button class="action-btn" style="display:inline-block; background:#238636; color:white; border:none; padding:8px 16px; border-radius:6px; font-weight:bold; cursor:pointer;" onclick="deliverNextPart()">Next Recommendations ➡</button>
+        <button class="action-btn nav-next-btn" onclick="deliverNextPart()">Next Recommendations ➡</button>
     </div>`;
 }

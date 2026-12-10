@@ -6,7 +6,8 @@ body {
     padding: 0;
     display: flex;
     flex-direction: column;
-    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
 }
 
 header {
@@ -16,6 +17,7 @@ header {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-shrink: 0;
 }
 
 .brand-title {
@@ -36,21 +38,12 @@ header {
     box-shadow: 0 0 10px rgba(255, 60, 0, 0.35);
 }
 
-.brand-version {
-    font-size: 10px;
-    color: #00ffcc;
-    font-weight: bold;
-    background: rgba(0, 255, 204, 0.1);
-    padding: 2px 6px;
-    border-radius: 4px;
-}
-
 .header-btns {
     display: flex;
+    align-items: center;
     gap: 8px;
 }
 
-/* Fixed Dark Buttons - Forced Bright Green */
 .action-btn, .send-btn {
     background-color: #238636 !important;
     color: #ffffff !important;
@@ -63,8 +56,36 @@ header {
     box-shadow: 0 2px 5px rgba(0,0,0,0.3);
 }
 
+.watchlist-btn {
+    background: #21262d;
+    color: #e6edf3;
+    border: 1px solid #30363d;
+    padding: 7px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.watchlist-btn:hover {
+    background: #30363d;
+}
+
+.wl-badge {
+    background: #238636;
+    color: #ffffff;
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 10px;
+    min-width: 14px;
+    text-align: center;
+}
+
 #notifyBtn, #installBtn {
-    display: none; /* Only shows when browser allows */
+    display: none;
 }
 
 #chat-container {
@@ -82,6 +103,7 @@ header {
     border-radius: 12px;
     line-height: 1.4;
     font-size: 14px;
+    box-sizing: border-box;
 }
 
 .msg-user {
@@ -96,26 +118,138 @@ header {
     color: #e6edf3;
     align-self: flex-start;
     width: 100%;
+    max-width: 100%;
 }
 
-/* COMPACT REVERSED LAYOUT */
+.part-header {
+    margin-bottom: 10px;
+    font-weight: bold;
+    color: #00ffcc;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.part-counter {
+    font-size: 11px;
+    color: #8b949e;
+}
+
 .movie-card-label {
     display: flex;
-    flex-direction: row-reverse; /* Poster/Checkbox on Right, Text on Left */
+    flex-direction: row-reverse;
     justify-content: space-between;
     align-items: flex-start;
     background: #0d1117;
     border: 1px solid #30363d;
     border-radius: 10px;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
     padding: 12px;
     gap: 12px;
+    transition: opacity 0.2s ease, border-color 0.2s ease;
+}
+
+.movie-card-label.card-is-watched {
+    opacity: 0.65;
+    border-color: #238636;
 }
 
 .movie-text-content {
     flex: 1;
     font-size: 13px;
     color: #c9d1d9;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.card-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.type-pill {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 999px;
+    letter-spacing: 0.4px;
+}
+
+.pill-movie {
+    background: rgba(56, 139, 253, 0.15);
+    color: #58a6ff;
+    border: 1px solid rgba(56, 139, 253, 0.3);
+}
+
+.pill-anime {
+    background: rgba(255, 85, 115, 0.15);
+    color: #ff7b93;
+    border: 1px solid rgba(255, 85, 115, 0.3);
+}
+
+.card-year {
+    font-size: 11px;
+    color: #8b949e;
+}
+
+.card-title-line {
+    font-size: 15px;
+    color: #ffffff;
+}
+
+.card-desc {
+    font-size: 13px;
+    color: #c9d1d9;
+    line-height: 1.4;
+}
+
+.card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.card-btn {
+    background: #21262d;
+    color: #e6edf3;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.card-btn:hover {
+    background: #30363d;
+}
+
+.btn-save.active {
+    background: rgba(210, 153, 34, 0.18);
+    border-color: #d29922;
+    color: #f0b72f;
+}
+
+.btn-watched.active {
+    background: rgba(35, 134, 54, 0.25);
+    border-color: #2ea043;
+    color: #3fb950;
+}
+
+.btn-trailer {
+    color: #58a6ff;
+}
+
+.btn-remove {
+    color: #f85149;
 }
 
 .poster-column {
@@ -126,12 +260,17 @@ header {
     flex-shrink: 0;
 }
 
-.watch-check {
-    width: 20px;
-    height: 20px;
-    accent-color: #238636;
-    cursor: pointer;
-    margin: 0;
+.next-wrap {
+    margin-top: 10px;
+    text-align: center;
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+}
+
+.nav-prev-btn {
+    background-color: #30363d !important;
+    border: 1px solid #484f58 !important;
 }
 
 #input-area {
@@ -140,6 +279,7 @@ header {
     border-top: 1px solid #30363d;
     display: flex;
     gap: 8px;
+    flex-shrink: 0;
 }
 
 #userInput {
@@ -151,4 +291,73 @@ header {
     border-radius: 8px;
     font-size: 14px;
     outline: none;
+}
+
+/* Watchlist Slide-Out Drawer */
+#watchlist-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    z-index: 90;
+}
+
+#watchlist-overlay.open {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+#watchlist-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: min(390px, 92vw);
+    height: 100dvh;
+    background: #161b22;
+    border-left: 1px solid #30363d;
+    transform: translateX(100%);
+    transition: transform 0.25s ease;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+}
+
+#watchlist-drawer.open {
+    transform: translateX(0);
+}
+
+.drawer-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid #30363d;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 16px;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.drawer-close {
+    background: #21262d;
+    color: #e6edf3;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    padding: 4px 10px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px;
+}
+
+.watchlist-empty {
+    text-align: center;
+    color: #c9d1d9;
+    padding: 40px 16px;
+    font-size: 14px;
 }
