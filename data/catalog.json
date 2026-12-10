@@ -1,0 +1,407 @@
+[
+  {
+    "title": "Your Name",
+    "year": "2016",
+    "is_movie": false,
+    "categories": ["Emotional Drama", "Cozy Anime"],
+    "tags": ["romance", "body-swap", "time", "visuals", "music", "bittersweet"],
+    "similar": ["Weathering with You", "A Silent Voice", "The Girl Who Leapt Through Time", "5 Centimeters per Second"],
+    "desc": "Two strangers mysteriously swap bodies across time and race to prevent a tragedy."
+  },
+  {
+    "title": "Weathering with You",
+    "year": "2019",
+    "is_movie": false,
+    "categories": ["Emotional Drama", "Cozy Anime"],
+    "tags": ["romance", "rain", "tokyo", "visuals", "supernatural"],
+    "similar": ["Your Name", "The Garden of Words", "Suzume"],
+    "desc": "A runaway teen in rain-soaked Tokyo meets a girl who can clear the sky with a prayer."
+  },
+  {
+    "title": "A Silent Voice",
+    "year": "2016",
+    "is_movie": false,
+    "categories": ["Emotional Drama"],
+    "tags": ["redemption", "bullying", "coming-of-age", "emotional", "realistic"],
+    "similar": ["Your Name", "I Want to Eat Your Pancreas", "Look Back"],
+    "desc": "A former bully seeks forgiveness from the deaf classmate he tormented years earlier."
+  },
+  {
+    "title": "Whisper of the Heart",
+    "year": "1995",
+    "is_movie": false,
+    "categories": ["Cozy Anime", "Retro Anime"],
+    "tags": ["ghibli", "cozy", "coming-of-age", "creativity", "romance", "90s"],
+    "similar": ["Kiki's Delivery Service", "Only Yesterday", "Look Back"],
+    "desc": "A quiet Tokyo bookworm discovers her creative spark through a mysterious antique shop and a violinist."
+  },
+  {
+    "title": "Cowboy Bebop",
+    "year": "1998",
+    "is_movie": false,
+    "categories": ["Retro Anime", "Mind-Bending Sci-Fi"],
+    "tags": ["space", "jazz", "noir", "bounty-hunter", "90s", "stylish"],
+    "similar": ["Trigun", "Samurai Champloo", "Ghost in the Shell"],
+    "desc": "A ragtag crew of space bounty hunters drift across the solar system running from their pasts."
+  },
+  {
+    "title": "Ghost in the Shell",
+    "year": "1995",
+    "is_movie": false,
+    "categories": ["Retro Anime", "Mind-Bending Sci-Fi", "Dark Psychological"],
+    "tags": ["cyberpunk", "philosophy", "ai", "noir", "90s"],
+    "similar": ["Akira", "Blade Runner 2049", "Paprika", "Serial Experiments Lain"],
+    "desc": "A cyborg federal agent hunts a hacker who can hijack human minds, questioning what makes a soul real."
+  },
+  {
+    "title": "Akira",
+    "year": "1988",
+    "is_movie": false,
+    "categories": ["Retro Anime", "Mind-Bending Sci-Fi", "Dark Psychological"],
+    "tags": ["cyberpunk", "dystopia", "psychic", "80s", "animation"],
+    "similar": ["Ghost in the Shell", "Paprika", "Metropolis"],
+    "desc": "In neon-lit Neo-Tokyo, a biker gang member unlocks terrifying telekinetic powers."
+  },
+  {
+    "title": "Perfect Blue",
+    "year": "1997",
+    "is_movie": false,
+    "categories": ["Retro Anime", "Dark Psychological", "90s Thrillers"],
+    "tags": ["psychological", "identity", "stalker", "surreal", "90s"],
+    "similar": ["Paprika", "Black Swan", "Mulholland Drive", "Paranoia Agent"],
+    "desc": "A pop idol transitions into acting as her grip on reality shatters under an obsessive stalker."
+  },
+  {
+    "title": "Paprika",
+    "year": "2006",
+    "is_movie": false,
+    "categories": ["Mind-Bending Sci-Fi", "Dark Psychological"],
+    "tags": ["dreams", "surreal", "sci-fi", "psychological", "colorful"],
+    "similar": ["Inception", "Perfect Blue", "Ghost in the Shell"],
+    "desc": "When a device that lets therapists enter dreams is stolen, nightmares bleed into the waking world."
+  },
+  {
+    "title": "Monster",
+    "year": "2004",
+    "is_movie": false,
+    "categories": ["Dark Psychological", "Hidden Gems"],
+    "tags": ["thriller", "mystery", "cat-and-mouse", "moral-dilemma", "slow-burn"],
+    "similar": ["Death Note", "Pluto", "Se7en", "Zodiac"],
+    "desc": "A brilliant surgeon saves a young boy's life, only to hunt him years later as a charismatic sociopath."
+  },
+  {
+    "title": "Serial Experiments Lain",
+    "year": "1998",
+    "is_movie": false,
+    "categories": ["Retro Anime", "Dark Psychological", "Hidden Gems"],
+    "tags": ["internet", "identity", "surreal", "cyberpunk", "90s", "slow-burn"],
+    "similar": ["Ghost in the Shell", "Perfect Blue", "Ergo Proxy"],
+    "desc": "An introverted schoolgirl dives into the Wired network as the line between digital and real dissolves."
+  },
+  {
+    "title": "The Girl Who Leapt Through Time",
+    "year": "2006",
+    "is_movie": false,
+    "categories": ["Cozy Anime", "Emotional Drama"],
+    "tags": ["time-travel", "coming-of-age", "summer", "bittersweet"],
+    "similar": ["Your Name", "Summer Wars", "Mirai"],
+    "desc": "A carefree high schooler discovers she can jump back in time—until her rewinds start hurting friends."
+  },
+  {
+    "title": "Look Back",
+    "year": "2024",
+    "is_movie": false,
+    "categories": ["Emotional Drama", "Hidden Gems"],
+    "tags": ["art", "friendship", "creativity", "short", "bittersweet"],
+    "similar": ["Whisper of the Heart", "A Silent Voice", "Blue Period"],
+    "desc": "Two young manga artists bond over their obsession with drawing in a raw, unforgettable 58-minute gem."
+  },
+  {
+    "title": "Made in Abyss",
+    "year": "2017",
+    "is_movie": false,
+    "categories": ["Dark Psychological", "Hidden Gems"],
+    "tags": ["adventure", "dark", "mystery", "worldbuilding", "emotional"],
+    "similar": ["The Promised Neverland", "Puella Magi Madoka Magica", "Heavenly Delusion"],
+    "desc": "An orphan girl and a robot boy descend into a breathtaking, merciless chasm full of ancient relics."
+  },
+  {
+    "title": "Mushishi",
+    "year": "2005",
+    "is_movie": false,
+    "categories": ["Cozy Anime", "Hidden Gems"],
+    "tags": ["atmospheric", "folklore", "calm", "episodic", "nature"],
+    "similar": ["Natsume's Book of Friends", "Frieren: Beyond Journey's End", "Kino's Journey"],
+    "desc": "A wandering scholar investigates ethereal lifeforms called Mushi in quiet, misty mountain villages."
+  },
+  {
+    "title": "Frieren: Beyond Journey's End",
+    "year": "2023",
+    "is_movie": false,
+    "categories": ["Cozy Anime", "Emotional Drama"],
+    "tags": ["fantasy", "time", "grief", "calm", "journey"],
+    "similar": ["Mushishi", "Violet Evergarden", "To Your Eternity"],
+    "desc": "After defeating the Demon King, an immortal elf travels the world learning what fleeting human lives mean."
+  },
+  {
+    "title": "Trigun",
+    "year": "1998",
+    "is_movie": false,
+    "categories": ["Retro Anime"],
+    "tags": ["western", "sci-fi", "action", "pacifist", "90s"],
+    "similar": ["Cowboy Bebop", "Outlaw Star", "Samurai Champloo"],
+    "desc": "A goofy pacifist gunman with a massive bounty hides a tragic secret on a desert planet."
+  },
+  {
+    "title": "Samurai Champloo",
+    "year": "2004",
+    "is_movie": false,
+    "categories": ["Retro Anime", "Hidden Gems"],
+    "tags": ["samurai", "hip-hop", "stylish", "road-trip", "action"],
+    "similar": ["Cowboy Bebop", "Trigun", "Afro Samurai"],
+    "desc": "Two rival swordsmen escort a waitress across Edo-era Japan to a lo-fi hip-hop beat."
+  },
+  {
+    "title": "I Want to Eat Your Pancreas",
+    "year": "2018",
+    "is_movie": false,
+    "categories": ["Emotional Drama"],
+    "tags": ["romance", "tragedy", "coming-of-age", "tearjerker"],
+    "similar": ["A Silent Voice", "Your Lie in April", "Josee, the Tiger and the Fish"],
+    "desc": "A detached loner accidentally discovers his popular classmate's terminal secret diary."
+  },
+  {
+    "title": "Josee, the Tiger and the Fish",
+    "year": "2020",
+    "is_movie": false,
+    "categories": ["Cozy Anime", "Emotional Drama"],
+    "tags": ["romance", "dreams", "warm", "coming-of-age"],
+    "similar": ["A Silent Voice", "Whisper of the Heart", "Words Bubble Up Like Soda Pop"],
+    "desc": "A marine biology student becomes caretaker to a sharp-tongued artist who dreams of seeing the ocean."
+  },
+  {
+    "title": "Inception",
+    "year": "2010",
+    "is_movie": true,
+    "categories": ["Mind-Bending Sci-Fi"],
+    "tags": ["dreams", "heist", "sci-fi", "puzzle", "thriller"],
+    "similar": ["Paprika", "Shutter Island", "Interstellar", "Tenet"],
+    "desc": "A thief who steals secrets inside shared dreams takes on an impossible job: planting an idea."
+  },
+  {
+    "title": "Interstellar",
+    "year": "2014",
+    "is_movie": true,
+    "categories": ["Mind-Bending Sci-Fi", "Emotional Drama"],
+    "tags": ["space", "time", "family", "epic", "science"],
+    "similar": ["Arrival", "Inception", "Blade Runner 2049"],
+    "desc": "A father leaves a dying Earth through a wormhole to find humanity a new home across space-time."
+  },
+  {
+    "title": "Arrival",
+    "year": "2016",
+    "is_movie": true,
+    "categories": ["Mind-Bending Sci-Fi", "Emotional Drama"],
+    "tags": ["aliens", "language", "time", "slow-burn", "intelligent"],
+    "similar": ["Interstellar", "Ex Machina", "Annihilation"],
+    "desc": "A linguist races to decode an alien language before global war erupts—and her perception of time shifts."
+  },
+  {
+    "title": "Blade Runner 2049",
+    "year": "2017",
+    "is_movie": true,
+    "categories": ["Mind-Bending Sci-Fi", "Dark Psychological"],
+    "tags": ["cyberpunk", "noir", "atmospheric", "identity", "visuals"],
+    "similar": ["Ghost in the Shell", "Ex Machina", "Drive"],
+    "desc": "A replicant blade runner uncovers a buried secret that threatens to shatter society's fragile order."
+  },
+  {
+    "title": "Ex Machina",
+    "year": "2014",
+    "is_movie": true,
+    "categories": ["Mind-Bending Sci-Fi", "Dark Psychological"],
+    "tags": ["ai", "chamber-piece", "manipulation", "thriller", "minimalist"],
+    "similar": ["Arrival", "Blade Runner 2049", "Her"],
+    "desc": "A young programmer is invited to a remote estate to test whether a humanoid AI truly has consciousness."
+  },
+  {
+    "title": "Coherence",
+    "year": "2013",
+    "is_movie": true,
+    "categories": ["Mind-Bending Sci-Fi", "Hidden Gems"],
+    "tags": ["multiverse", "dinner-party", "low-budget", "puzzle", "thriller"],
+    "similar": ["Primer", "Triangle", "Predestination"],
+    "desc": "Eight friends at a dinner party experience bizarre reality-splitting anomalies as a comet passes overhead."
+  },
+  {
+    "title": "Predestination",
+    "year": "2014",
+    "is_movie": true,
+    "categories": ["Mind-Bending Sci-Fi", "Hidden Gems"],
+    "tags": ["time-travel", "twist", "noir", "puzzle"],
+    "similar": ["Coherence", "12 Monkeys", "Memento"],
+    "desc": "A temporal agent's final assignment to stop a bomber unravels into the wildest time-loop puzzle."
+  },
+  {
+    "title": "Se7en",
+    "year": "1995",
+    "is_movie": true,
+    "categories": ["90s Thrillers", "Dark Psychological"],
+    "tags": ["detective", "noir", "rain", "serial-killer", "90s"],
+    "similar": ["Zodiac", "Prisoners", "Memories of Murder", "Monster"],
+    "desc": "Two detectives track a methodical killer using the seven deadly sins as his blueprint."
+  },
+  {
+    "title": "Fight Club",
+    "year": "1999",
+    "is_movie": true,
+    "categories": ["90s Thrillers", "Dark Psychological"],
+    "tags": ["identity", "rebellion", "twist", "satire", "90s"],
+    "similar": ["Memento", "Nightcrawler", "American Psycho"],
+    "desc": "An insomniac office worker and a magnetic soap salesman start an underground fight club that spirals."
+  },
+  {
+    "title": "The Matrix",
+    "year": "1999",
+    "is_movie": true,
+    "categories": ["90s Thrillers", "Mind-Bending Sci-Fi"],
+    "tags": ["cyberpunk", "simulation", "action", "philosophy", "90s"],
+    "similar": ["Dark City", "Ghost in the Shell", "Inception"],
+    "desc": "A hacker learns reality is a simulated prison and joins a rebellion to free humanity."
+  },
+  {
+    "title": "Dark City",
+    "year": "1998",
+    "is_movie": true,
+    "categories": ["90s Thrillers", "Mind-Bending Sci-Fi", "Hidden Gems"],
+    "tags": ["noir", "memory", "simulation", "90s", "atmospheric"],
+    "similar": ["The Matrix", "Memento", "Blade Runner 2049"],
+    "desc": "A man wakes up with no memory in a sunless city where mysterious beings reshape buildings every midnight."
+  },
+  {
+    "title": "The Game",
+    "year": "1997",
+    "is_movie": true,
+    "categories": ["90s Thrillers", "Hidden Gems"],
+    "tags": ["paranoia", "conspiracy", "twist", "90s", "thriller"],
+    "similar": ["Se7en", "Shutter Island", "Gone Girl"],
+    "desc": "A wealthy banker receives a mysterious birthday gift that turns his entire life into a lethal mind game."
+  },
+  {
+    "title": "L.A. Confidential",
+    "year": "1997",
+    "is_movie": true,
+    "categories": ["90s Thrillers"],
+    "tags": ["noir", "detective", "corruption", "90s", "crime"],
+    "similar": ["Chinatown", "Se7en", "Prisoners"],
+    "desc": "Three clashing 1950s LAPD cops untangle a web of Hollywood corruption and murder."
+  },
+  {
+    "title": "Memento",
+    "year": "2000",
+    "is_movie": true,
+    "categories": ["Dark Psychological", "90s Thrillers"],
+    "tags": ["memory", "noir", "puzzle", "revenge", "twist"],
+    "similar": ["Shutter Island", "Predestination", "Fight Club"],
+    "desc": "A man with short-term memory loss uses Polaroids and tattoos to hunt his wife's killer in reverse."
+  },
+  {
+    "title": "Shutter Island",
+    "year": "2010",
+    "is_movie": true,
+    "categories": ["Dark Psychological"],
+    "tags": ["mystery", "twist", "asylum", "atmospheric", "thriller"],
+    "similar": ["Memento", "Inception", "Prisoners"],
+    "desc": "A U.S. Marshal investigates a missing patient at a storm-locked island psychiatric facility."
+  },
+  {
+    "title": "Prisoners",
+    "year": "2013",
+    "is_movie": true,
+    "categories": ["Dark Psychological"],
+    "tags": ["detective", "kidnapping", "intense", "moral-dilemma", "rain"],
+    "similar": ["Se7en", "Zodiac", "Memories of Murder"],
+    "desc": "When two young girls vanish, a desperate father takes matters into his own hands as a detective closes in."
+  },
+  {
+    "title": "Memories of Murder",
+    "year": "2003",
+    "is_movie": true,
+    "categories": ["Dark Psychological", "Hidden Gems"],
+    "tags": ["korean", "detective", "crime", "haunting", "rain"],
+    "similar": ["Zodiac", "Se7en", "Prisoners", "Oldboy"],
+    "desc": "Small-town South Korean detectives struggle to catch the country's first serial killer in 1986."
+  },
+  {
+    "title": "Oldboy",
+    "year": "2003",
+    "is_movie": true,
+    "categories": ["Dark Psychological", "Hidden Gems"],
+    "tags": ["korean", "revenge", "twist", "visceral", "mystery"],
+    "similar": ["Memories of Murder", "I Saw the Devil", "Fight Club"],
+    "desc": "Imprisoned in a hotel room for 15 years without explanation, a man is suddenly freed to find out why."
+  },
+  {
+    "title": "Nightcrawler",
+    "year": "2014",
+    "is_movie": true,
+    "categories": ["Dark Psychological", "Hidden Gems"],
+    "tags": ["noir", "ambition", "la-night", "sociopath", "thriller"],
+    "similar": ["Drive", "Fight Club", "Taxi Driver"],
+    "desc": "A driven loner films gruesome L.A. crime scenes for local news—and starts staging them himself."
+  },
+  {
+    "title": "Drive",
+    "year": "2011",
+    "is_movie": true,
+    "categories": ["Hidden Gems", "Dark Psychological"],
+    "tags": ["synthwave", "noir", "stylish", "crime", "quiet"],
+    "similar": ["Nightcrawler", "Blade Runner 2049", "Collateral"],
+    "desc": "A quiet Hollywood stuntman who moonlights as a getaway driver gets pulled into a deadly heist."
+  },
+  {
+    "title": "Zodiac",
+    "year": "2007",
+    "is_movie": true,
+    "categories": ["Dark Psychological"],
+    "tags": ["detective", "obsession", "true-crime", "slow-burn"],
+    "similar": ["Se7en", "Memories of Murder", "Prisoners"],
+    "desc": "A newspaper cartoonist becomes consumed by decoding the letters of San Francisco's Zodiac killer."
+  },
+  {
+    "title": "Eternal Sunshine of the Spotless Mind",
+    "year": "2004",
+    "is_movie": true,
+    "categories": ["Emotional Drama", "Mind-Bending Sci-Fi"],
+    "tags": ["romance", "memory", "surreal", "bittersweet"],
+    "similar": ["Her", "Your Name", "500 Days of Summer"],
+    "desc": "After a painful breakup, a man erases his ex from his memory—only to fight to keep her mid-procedure."
+  },
+  {
+    "title": "Her",
+    "year": "2013",
+    "is_movie": true,
+    "categories": ["Emotional Drama", "Mind-Bending Sci-Fi"],
+    "tags": ["ai", "romance", "loneliness", "warm", "future"],
+    "similar": ["Eternal Sunshine of the Spotless Mind", "Ex Machina", "Lost in Translation"],
+    "desc": "A lonely writer in near-future Los Angeles falls deeply in love with an intuitive operating system."
+  },
+  {
+    "title": "The Prestige",
+    "year": "2006",
+    "is_movie": true,
+    "categories": ["Dark Psychological", "Mind-Bending Sci-Fi"],
+    "tags": ["obsession", "twist", "rivalry", "puzzle", "period"],
+    "similar": ["Memento", "Inception", "Shutter Island"],
+    "desc": "Two rival Victorian magicians push obsession to fatal extremes to create the ultimate stage illusion."
+  },
+  {
+    "title": "Children of Men",
+    "year": "2006",
+    "is_movie": true,
+    "categories": ["Mind-Bending Sci-Fi", "Hidden Gems"],
+    "tags": ["dystopia", "intense", "cinematography", "hope"],
+    "similar": ["Blade Runner 2049", "Arrival", "Akira"],
+    "desc": "In a chaotic 2027 where humanity is infertile, a jaded bureaucrat escorts the world's only pregnant woman."
+  }
+]

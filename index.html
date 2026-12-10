@@ -25,27 +25,57 @@
         </div>
     </header>
 
-    <div id="chat-container">
-        <div class="message msg-ai">Drop a movie or anime you like, or tell me the exact vibe you are hunting for.</div>
-    </div>
+    <!-- Main View Switcher: Layer 1/2 (Discover — 0 Tokens) vs Layer 3 (Ask AI) -->
+    <nav class="app-nav" role="tablist">
+        <button id="nav-discover" class="app-nav-btn active" onclick="switchAppView('discover')">🔥 Discover</button>
+        <button id="nav-ai" class="app-nav-btn" onclick="switchAppView('ai')">✨ Ask AI</button>
+    </nav>
 
-    <div id="vibe-chips" class="vibe-chips">
-        <div class="mode-toggle" role="group" aria-label="Format Filter">
-            <button class="mode-btn active" data-mode="all" onclick="setMediaMode('all', this)">All</button>
-            <button class="mode-btn" data-mode="movies" onclick="setMediaMode('movies', this)">Movies</button>
-            <button class="mode-btn" data-mode="anime" onclick="setMediaMode('anime', this)">Anime</button>
+    <!-- VIEW 1: Local-First Discover (Poster Grid + Categories + More Like This) -->
+    <section id="discover-view" class="app-view active">
+        <div class="discover-toolbar">
+            <input type="text" id="discoverSearch" class="discover-search" placeholder="Search a title for 'More Like This' (e.g., Your Name)..." oninput="handleDiscoverSearch(this.value)">
+            <div class="mode-toggle" role="group" aria-label="Discover Format Filter">
+                <button class="mode-btn discover-fmt-btn active" onclick="setDiscoverFormat('all', this)">All</button>
+                <button class="mode-btn discover-fmt-btn" onclick="setDiscoverFormat('movies', this)">Movies</button>
+                <button class="mode-btn discover-fmt-btn" onclick="setDiscoverFormat('anime', this)">Anime</button>
+            </div>
         </div>
-        <button class="vibe-chip" onclick="pickVibe('Mind-bending Sci-Fi')">🧠 Mind-bending Sci-Fi</button>
-        <button class="vibe-chip" onclick="pickVibe('Cozy Slice of Life Anime')">☕ Cozy Anime</button>
-        <button class="vibe-chip" onclick="pickVibe('90s Neo-Noir Thrillers')">🌃 90s Thrillers</button>
-        <button class="vibe-chip" onclick="pickVibe('Underrated Hidden Gems')">💎 Hidden Gems</button>
-        <button class="vibe-chip" onclick="pickVibe('Dark Psychological Anime')">👁️ Dark Psychological</button>
-    </div>
+        <div id="discover-categories" class="discover-categories"></div>
+        <div id="discover-similar-banner" class="discover-similar-banner" style="display:none;"></div>
+        <div id="discover-grid" class="discover-grid"></div>
+    </section>
 
-    <div id="input-area">
-        <input type="text" id="userInput" placeholder="Type a movie or feeling..." onkeypress="if(event.key === 'Enter') send()">
-        <button class="send-btn" onclick="send()">Send</button>
-    </div>
+    <!-- VIEW 2: Layer 3 — "Express Yourself" AI Chat -->
+    <section id="ai-view" class="app-view">
+        <div class="ai-powered-bar">
+            <span class="ai-spark">✨</span>
+            <span><b>Express yourself</b> — tell ChilliPick what's missing</span>
+            <span class="powered-tag">Powered by Gemini</span>
+        </div>
+
+        <div id="chat-container">
+            <div class="message msg-ai">Drop a movie or anime you like, or express the exact niche vibe you are hunting for.</div>
+        </div>
+
+        <div id="vibe-chips" class="vibe-chips">
+            <div class="mode-toggle" role="group" aria-label="Format Filter">
+                <button class="mode-btn active" data-mode="all" onclick="setMediaMode('all', this)">All</button>
+                <button class="mode-btn" data-mode="movies" onclick="setMediaMode('movies', this)">Movies</button>
+                <button class="mode-btn" data-mode="anime" onclick="setMediaMode('anime', this)">Anime</button>
+            </div>
+            <button class="vibe-chip" onclick="pickVibe('Mind-bending Sci-Fi')">🧠 Mind-bending Sci-Fi</button>
+            <button class="vibe-chip" onclick="pickVibe('Cozy Slice of Life Anime')">☕ Cozy Anime</button>
+            <button class="vibe-chip" onclick="pickVibe('90s Neo-Noir Thrillers')">🌃 90s Thrillers</button>
+            <button class="vibe-chip" onclick="pickVibe('Underrated Hidden Gems')">💎 Hidden Gems</button>
+            <button class="vibe-chip" onclick="pickVibe('Dark Psychological Anime')">👁️ Dark Psychological</button>
+        </div>
+
+        <div id="input-area">
+            <input type="text" id="userInput" placeholder="Express yourself... (e.g. darker 90s retro anime)" onkeypress="if(event.key === 'Enter') send()">
+            <button class="send-btn" onclick="send()">Send</button>
+        </div>
+    </section>
 
     <!-- Library Slide-Out Drawer (Watchlist + Watched History) -->
     <div id="watchlist-overlay" onclick="closeWatchlist()"></div>

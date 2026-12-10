@@ -1,5 +1,19 @@
-// Branch: Poster Fetching Engine (AniList GraphQL, iTunes, TVMaze & Fallbacks)
+// Branch: Poster Fetching Engine (AniList GraphQL, iTunes, TVMaze & Local Cache)
 import { CONFIG } from '../config.js';
+
+const POSTER_CACHE_KEY = 'chillipick_poster_cache_v1';
+let posterCache = {};
+try {
+    posterCache = JSON.parse(localStorage.getItem(POSTER_CACHE_KEY) || '{}');
+} catch (e) {
+    posterCache = {};
+}
+
+function savePosterCache() {
+    try {
+        localStorage.setItem(POSTER_CACHE_KEY, JSON.stringify(posterCache));
+    } catch (e) {}
+}
 
 export async function fetchWithTimeout(url, options = {}, ms = 3000) {
     const controller = new AbortController();
@@ -60,18 +74,21 @@ export async function injectPosters() {
         if (!textContentDiv || !posterContainer) return;
 
         let isMovieTag = label.dataset.ismovie === "true";
-        let cleanTitle = "";
-        const boldTag = textContentDiv.querySelector('b');
-        if (boldTag) {
-            cleanTitle = boldTag.innerText.replace(/\(\d{4}\)/g, '').trim();
-        } else {
-            let rawText = textContentDiv.innerText || textContentDiv.textContent;
-            cleanTitle = rawText.split(/\(\d{4}\)|\-/)[0].trim();
+        let cleanTitle = (label.dataset.title || "").trim();
+        if (!cleanTitle) {
+            const boldTag = textContentDiv.querySelector('b');
+            if (boldTag) {
+                cleanTitle = boldTag.innerText.replace(/\(\d{4}\)/g, '').trim();
+            } else {
+                let rawText = textContentDiv.innerText || textContentDiv.textContent;
+                cleanTitle = rawText.split(/\(\d{4}\)|\-/)[0].trim();
+            }
         }
 
         if (!cleanTitle) return;
 
-        let imgUrl = CONFIG.CUSTOM_POSTERS[cleanTitle];
+        const cacheKey = `${isMovieTag ? 'm' : 'a'}:${cleanTitle.toLowerCase()}`;
+        let imgUrl = CONFIG.CUSTOM_POSTERS[cleanTitle] || posterCache[cacheKey];
 
         if (!imgUrl) {
             let variant1 = cleanTitle;
@@ -82,7 +99,11 @@ export async function injectPosters() {
             for (let q of queries) {
                 if (!q) continue;
                 imgUrl = isMovieTag ? await fetchMoviesAndShows(q) : await fetchAniList(q);
-                if (imgUrl) break;
+                if (imgUrl) {
+                    posterCache[cacheKey] = imgUrl;
+                    savePosterCache();
+                    break;
+                }
             }
         }
 
@@ -97,6 +118,7 @@ export async function injectPosters() {
         img.src = imgUrl;
         img.alt = cleanTitle;
         img.className = 'poster-img';
+        img.loading = 'lazy';
         img.onerror = () => {
             posterContainer.innerHTML = fallbackHtml;
         };

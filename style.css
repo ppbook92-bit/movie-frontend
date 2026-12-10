@@ -88,6 +88,242 @@ header {
     display: none;
 }
 
+/* Main App View Switcher */
+.app-nav {
+    display: flex;
+    background: #161b22;
+    border-bottom: 1px solid #30363d;
+    flex-shrink: 0;
+}
+
+.app-nav-btn {
+    flex: 1;
+    background: transparent;
+    color: #8b949e;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.app-nav-btn.active {
+    color: #ffffff;
+    border-bottom-color: #238636;
+    background: rgba(35, 134, 54, 0.08);
+}
+
+.app-view {
+    display: none;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.app-view.active {
+    display: flex;
+}
+
+/* Discover View (Layer 1 & 2) */
+#discover-view {
+    overflow-y: auto;
+    padding: 12px 14px 24px;
+    gap: 10px;
+}
+
+.discover-toolbar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.discover-search {
+    flex: 1;
+    min-width: 180px;
+    background: #161b22;
+    border: 1px solid #30363d;
+    color: #ffffff;
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    outline: none;
+}
+
+.discover-search:focus {
+    border-color: #238636;
+}
+
+.discover-categories {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    flex-shrink: 0;
+    scrollbar-width: none;
+}
+
+.discover-categories::-webkit-scrollbar {
+    display: none;
+}
+
+.cat-pill {
+    background: #161b22;
+    color: #c9d1d9;
+    border: 1px solid #30363d;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.cat-pill.active {
+    background: #238636;
+    border-color: #238636;
+    color: #ffffff;
+}
+
+.discover-similar-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(35, 134, 54, 0.14);
+    border: 1px solid #238636;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    color: #e6edf3;
+}
+
+.clear-similar-btn {
+    background: #21262d;
+    color: #e6edf3;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.discover-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+    gap: 12px;
+}
+
+.discover-card.movie-card-label {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    margin: 0;
+    overflow: hidden;
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 10px;
+    gap: 0;
+}
+
+.discover-poster-wrap {
+    position: relative;
+    width: 100%;
+    height: 220px;
+    background: #0d1117;
+    overflow: hidden;
+}
+
+.discover-poster-wrap .poster-container,
+.discover-poster-wrap .poster-img,
+.discover-poster-wrap .poster-loading,
+.discover-poster-wrap .poster-fallback {
+    width: 100%;
+    height: 220px;
+    border-radius: 0;
+}
+
+.discover-pill {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    backdrop-filter: blur(6px);
+}
+
+.discover-card-body {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+}
+
+.discover-title {
+    font-size: 13px;
+    color: #ffffff;
+    line-height: 1.3;
+}
+
+.discover-desc {
+    font-size: 11px;
+    color: #8b949e;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.discover-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: auto;
+    padding-top: 4px;
+}
+
+.discover-actions .card-btn {
+    padding: 4px 7px;
+    font-size: 11px;
+}
+
+.btn-similar {
+    color: #d2a8ff;
+}
+
+.discover-empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 36px 16px;
+    color: #c9d1d9;
+}
+
+/* Layer 3 AI Header Bar */
+.ai-powered-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    background: #0d1117;
+    border-bottom: 1px solid #21262d;
+    font-size: 12px;
+    color: #c9d1d9;
+    flex-shrink: 0;
+}
+
+.powered-tag {
+    margin-left: auto;
+    font-size: 11px;
+    color: #8b949e;
+    background: #161b22;
+    border: 1px solid #30363d;
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
 #chat-container {
     flex: 1;
     overflow-y: auto;

@@ -46,6 +46,14 @@ import {
     closeWatchlistDrawer,
     switchDrawerTab
 } from './branches/watchlist.js';
+import {
+    initDiscover,
+    setDiscoverCategory,
+    setDiscoverFormat,
+    handleDiscoverSearch,
+    showSimilarTo,
+    clearDiscoverSimilar
+} from './branches/discover.js';
 
 // 1. Initialize Core State & Services
 const licenseKey = getLicenseKey();
@@ -58,10 +66,36 @@ const inputElement = document.getElementById("userInput");
 const installBtn = document.getElementById('installBtn');
 const notifyBtn = document.getElementById('notifyBtn');
 
-// 3. User Actions / Coordinators
+// 3. View Switcher (Discover vs Ask AI)
+export function switchAppView(view) {
+    const discoverView = document.getElementById('discover-view');
+    const aiView = document.getElementById('ai-view');
+    const navDiscover = document.getElementById('nav-discover');
+    const navAi = document.getElementById('nav-ai');
+
+    const isAI = view === 'ai';
+    if (discoverView) discoverView.classList.toggle('active', !isAI);
+    if (aiView) aiView.classList.toggle('active', isAI);
+    if (navDiscover) navDiscover.classList.toggle('active', !isAI);
+    if (navAi) navAi.classList.toggle('active', isAI);
+
+    if (isAI) {
+        setTimeout(injectPosters, 50);
+    }
+}
+
+export function askAIFromDiscover(promptText) {
+    switchAppView('ai');
+    if (inputElement) {
+        inputElement.value = promptText;
+        send();
+    }
+}
+
+// 4. User Actions / Coordinators
 export function setMediaMode(mode, btn) {
     activeMediaMode = mode;
-    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('#vibe-chips .mode-btn').forEach(b => b.classList.remove('active'));
     if (btn) btn.classList.add('active');
 }
 
@@ -315,6 +349,7 @@ function saveMovieFromNotification(movie) {
 }
 
 function focusLatestRecommendations() {
+    switchAppView('ai');
     if (!chatContainer) return;
     const aiMsgs = chatContainer.querySelectorAll('.msg-ai');
     const lastRec = aiMsgs[aiMsgs.length - 1];
@@ -323,7 +358,14 @@ function focusLatestRecommendations() {
     }
 }
 
-// 4. Attach to Window for Full Backward Compatibility
+// 5. Attach to Window for Full Backward Compatibility
+window.switchAppView = switchAppView;
+window.askAIFromDiscover = askAIFromDiscover;
+window.setDiscoverCategory = setDiscoverCategory;
+window.setDiscoverFormat = setDiscoverFormat;
+window.handleDiscoverSearch = handleDiscoverSearch;
+window.showSimilarTo = showSimilarTo;
+window.clearDiscoverSimilar = clearDiscoverSimilar;
 window.setMediaMode = setMediaMode;
 window.pickVibe = pickVibe;
 window.send = send;
@@ -340,7 +382,7 @@ window.markWatchlistWatched = handleMarkWatchlistWatched;
 window.removeFromWatchlist = handleRemoveFromWatchlist;
 window.undoWatched = handleUndoWatched;
 
-// 5. Bootstrap App on Load
+// 6. Bootstrap App on Load
 window.addEventListener('load', async () => {
     initServiceWorker();
     setupInstallPrompt(installBtn);
@@ -352,6 +394,9 @@ window.addEventListener('load', async () => {
     await syncFromFirebaseOnBoot(db, licenseKey, getVaultState, getDefaultState, saveVaultStateLocally);
     await syncPendingNotifSaves(saveMovieFromNotification, focusLatestRecommendations);
     updateWatchlistBadge();
+
+    // Layer 1 & 2: Load Local-First Discover Grid (0 API tokens)
+    await initDiscover();
 
     const state = getVaultState();
     if (state.parts && state.parts.length > 0) {
