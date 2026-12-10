@@ -157,24 +157,24 @@ export function renderDiscoverGrid() {
         const isSaved = savedSet.has(m.title.toLowerCase());
         const typeLabel = m.is_movie ? "Movie" : "Anime";
         const typeClass = m.is_movie ? "pill-movie" : "pill-anime";
+        const safeTitle = escapeAttr(m.title);
 
         return `
             <div class="discover-card movie-card-label ${isWatched ? 'card-is-watched' : ''}"
-                 data-title="${escapeAttr(m.title)}"
+                 data-title="${safeTitle}"
                  data-year="${escapeAttr(m.year)}"
                  data-desc="${escapeAttr(m.desc)}"
                  data-ismovie="${m.is_movie ? 'true' : 'false'}">
-                <div class="discover-poster-wrap">
+                <div class="discover-poster-wrap" onclick="showSimilarTo('${safeTitle}')" title="Tap for more like ${safeTitle}">
                     <div class="poster-container"></div>
                     <span class="type-pill ${typeClass} discover-pill">${typeLabel}</span>
                 </div>
                 <div class="movie-text-content discover-card-body">
-                    <div class="discover-title"><b>${m.title}</b> <span class="card-year">(${m.year})</span></div>
+                    <div class="discover-title" onclick="showSimilarTo('${safeTitle}')"><b>${m.title}</b> <span class="card-year">(${m.year})</span></div>
                     <div class="discover-desc">${m.desc}</div>
                     <div class="discover-actions">
                         <button type="button" class="card-btn btn-save ${isSaved ? 'active' : ''}" onclick="toggleSaveCard(this)">${isSaved ? '★ Saved' : '+ Save'}</button>
                         <button type="button" class="card-btn btn-watched ${isWatched ? 'active' : ''}" onclick="toggleWatchedCard(this)">${isWatched ? '✓ Watched' : '✓ Seen'}</button>
-                        <button type="button" class="card-btn btn-similar" onclick="showSimilarTo('${escapeAttr(m.title)}')">✨ Similar</button>
                     </div>
                 </div>
             </div>
