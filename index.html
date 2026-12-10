@@ -29,6 +29,14 @@
         <div class="message msg-ai">Drop a movie or anime you like, or tell me the exact vibe you are hunting for.</div>
     </div>
 
+    <div id="vibe-chips" class="vibe-chips">
+        <button class="vibe-chip" onclick="pickVibe('Mind-bending Sci-Fi')">🧠 Mind-bending Sci-Fi</button>
+        <button class="vibe-chip" onclick="pickVibe('Cozy Slice of Life Anime')">☕ Cozy Anime</button>
+        <button class="vibe-chip" onclick="pickVibe('90s Neo-Noir Thrillers')">🌃 90s Thrillers</button>
+        <button class="vibe-chip" onclick="pickVibe('Underrated Hidden Gems')">💎 Hidden Gems</button>
+        <button class="vibe-chip" onclick="pickVibe('Dark Psychological Anime')">👁️ Dark Psychological</button>
+    </div>
+
     <div id="input-area">
         <input type="text" id="userInput" placeholder="Type a movie or feeling..." onkeypress="if(event.key === 'Enter') send()">
         <button class="send-btn" onclick="send()">Send</button>

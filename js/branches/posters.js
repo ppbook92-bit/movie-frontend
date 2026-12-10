@@ -50,8 +50,7 @@ export async function injectPosters() {
         label.classList.add('processed');
         const posterContainer = label.querySelector('.poster-container');
         if (posterContainer) {
-            posterContainer.style.width = '90px';
-            posterContainer.innerHTML = `<div style="width:90px; height:130px; background:#161b22; border-radius:6px; border:1px solid #30363d; display:flex; align-items:center; justify-content:center; font-size:12px; color:#00ffcc;">⏳</div>`;
+            posterContainer.innerHTML = `<div class="poster-loading">⏳</div>`;
         }
     });
 
@@ -87,14 +86,22 @@ export async function injectPosters() {
             }
         }
 
-        const fallbackHtml = `<a href='https://www.google.com/search?q=${encodeURIComponent(cleanTitle + " poster")}' target='_blank' style='text-decoration:none;'><div style='width:90px; height:130px; background:linear-gradient(135deg, #1f2937, #111827); border-radius:6px; border:1px solid #374151; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:5px;'><span style='font-size:24px; margin-bottom:4px;'>🔍</span><span style='font-size:24px; color:#00ffcc; font-weight:bold; font-size:12px;'>Tap Here</span></div></a>`;
+        const fallbackHtml = `<a class="poster-fallback-link" href="https://www.google.com/search?q=${encodeURIComponent(cleanTitle + " poster")}" target="_blank" rel="noopener"><div class="poster-fallback"><span class="poster-fallback-icon">🔍</span><span class="poster-fallback-text">View Poster</span></div></a>`;
 
         if (!imgUrl) {
             posterContainer.innerHTML = fallbackHtml;
             return;
         }
 
-        posterContainer.innerHTML = `<img src="${imgUrl}" style="width:90px; height:130px; border-radius:6px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); object-fit:cover; display:block;" onerror="this.onerror=null; this.parentElement.innerHTML = \`${fallbackHtml}\`;">`;
+        const img = document.createElement('img');
+        img.src = imgUrl;
+        img.alt = cleanTitle;
+        img.className = 'poster-img';
+        img.onerror = () => {
+            posterContainer.innerHTML = fallbackHtml;
+        };
+        posterContainer.innerHTML = '';
+        posterContainer.appendChild(img);
     });
 
     await Promise.all(promises);

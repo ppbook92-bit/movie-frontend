@@ -56,6 +56,12 @@ const installBtn = document.getElementById('installBtn');
 const notifyBtn = document.getElementById('notifyBtn');
 
 // 3. User Actions / Coordinators
+export function pickVibe(vibeText) {
+    if (!inputElement) return;
+    inputElement.value = vibeText;
+    send();
+}
+
 export async function send() {
     const text = inputElement ? inputElement.value.trim() : "";
     if (!text) return;
@@ -265,6 +271,7 @@ export function handleRequestPush() {
 }
 
 // 4. Attach to Window for Full Backward Compatibility
+window.pickVibe = pickVibe;
 window.send = send;
 window.deliverPrevPart = deliverPrevPart;
 window.deliverNextPart = deliverNextPart;

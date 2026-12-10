@@ -260,6 +260,63 @@ header {
     flex-shrink: 0;
 }
 
+.poster-container {
+    width: 90px;
+}
+
+.poster-img {
+    width: 90px;
+    height: 130px;
+    border-radius: 6px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+    object-fit: cover;
+    display: block;
+}
+
+.poster-loading {
+    width: 90px;
+    height: 130px;
+    background: #161b22;
+    border-radius: 6px;
+    border: 1px solid #30363d;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    color: #00ffcc;
+}
+
+.poster-fallback-link {
+    text-decoration: none;
+    display: block;
+}
+
+.poster-fallback {
+    width: 90px;
+    height: 130px;
+    background: linear-gradient(135deg, #1f2937, #111827);
+    border-radius: 6px;
+    border: 1px solid #374151;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 6px;
+    box-sizing: border-box;
+    gap: 6px;
+}
+
+.poster-fallback-icon {
+    font-size: 22px;
+}
+
+.poster-fallback-text {
+    font-size: 11px;
+    font-weight: 700;
+    color: #00ffcc;
+}
+
 .next-wrap {
     margin-top: 10px;
     text-align: center;
@@ -271,6 +328,42 @@ header {
 .nav-prev-btn {
     background-color: #30363d !important;
     border: 1px solid #484f58 !important;
+}
+
+/* 1-Tap Starter Vibe Chips */
+.vibe-chips {
+    display: flex;
+    gap: 8px;
+    padding: 8px 16px;
+    background: #0d1117;
+    border-top: 1px solid #21262d;
+    overflow-x: auto;
+    flex-shrink: 0;
+    scrollbar-width: none;
+}
+
+.vibe-chips::-webkit-scrollbar {
+    display: none;
+}
+
+.vibe-chip {
+    background: #161b22;
+    color: #c9d1d9;
+    border: 1px solid #30363d;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.vibe-chip:hover, .vibe-chip:active {
+    background: #21262d;
+    border-color: #238636;
+    color: #ffffff;
 }
 
 #input-area {
