@@ -15,6 +15,7 @@ export async function sendChatMessage({
             user_input: text,
             psychological_map: state.psychologicalMapText || "",
             checked_movies: state.checkedMovies || [],
+            movie_notes: state.movieNotes || {},
             vibe_history: state.vibeHistory || [],
             exclude_titles: excludeList || [],
             chat_history: (state.chatHistory || []).slice(-10)
@@ -36,6 +37,7 @@ export async function requestVaultRefill({
             user_input: "[REFILL_VAULT]",
             psychological_map: state.psychologicalMapText || "",
             checked_movies: state.checkedMovies || [],
+            movie_notes: state.movieNotes || {},
             vibe_history: state.vibeHistory || [],
             exclude_titles: excludeList || [],
             chat_history: (state.chatHistory || []).slice(-10)

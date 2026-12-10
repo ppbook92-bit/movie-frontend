@@ -11,6 +11,7 @@ import {
     getVaultState, 
     saveVaultStateLocally, 
     saveVaultState, 
+    saveMovieNote,
     syncCheck,
     toggleWatched,
     toggleWatchlist
@@ -89,6 +90,20 @@ export function askAIFromDiscover(promptText) {
     if (inputElement) {
         inputElement.value = promptText;
         send();
+    }
+}
+
+export function saveMovieExperience(title) {
+    const input = document.getElementById('movieExperienceInput');
+    const status = document.getElementById('experienceStatus');
+    if (!input) return;
+
+    const saved = saveMovieNote(title, input.value, db, licenseKey);
+    if (status) {
+        status.textContent = saved
+            ? '✓ Saved! Your psychological taste map will use this next time.'
+            : 'Cleared note for this title.';
+        status.classList.toggle('saved', Boolean(saved));
     }
 }
 
@@ -361,6 +376,7 @@ function focusLatestRecommendations() {
 // 5. Attach to Window for Full Backward Compatibility
 window.switchAppView = switchAppView;
 window.askAIFromDiscover = askAIFromDiscover;
+window.saveMovieExperience = saveMovieExperience;
 window.setDiscoverCategory = setDiscoverCategory;
 window.setDiscoverFormat = setDiscoverFormat;
 window.handleDiscoverSearch = handleDiscoverSearch;

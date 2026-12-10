@@ -290,12 +290,12 @@ header {
     color: #c9d1d9;
 }
 
-/* Hero Detail Spotlight + YouTube-Style Similar List */
+/* Hero Detail Spotlight (Top-Stacked Poster + Details Below) */
 .discover-detail {
     display: flex;
     flex-direction: column;
     gap: 14px;
-    max-width: 760px;
+    max-width: 720px;
     width: 100%;
     margin: 0 auto;
 }
@@ -323,36 +323,45 @@ header {
 
 .detail-hero.movie-card-label {
     display: flex;
-    flex-direction: row;
-    align-items: flex-start;
-    gap: 16px;
-    background: linear-gradient(160deg, #161b22 0%, #0d1117 100%);
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 14px;
+    background: linear-gradient(180deg, #161b22 0%, #0d1117 100%);
     border: 1px solid #30363d;
     border-radius: 14px;
-    padding: 16px;
+    padding: 18px 16px;
     margin: 0;
 }
 
 .detail-hero-poster {
-    flex-shrink: 0;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    background: radial-gradient(circle at center, rgba(35, 134, 54, 0.12), transparent 70%);
+    border-radius: 10px;
+    padding: 4px 0;
 }
 
 .detail-hero-poster .poster-container,
 .detail-hero-poster .poster-img,
 .detail-hero-poster .poster-loading,
 .detail-hero-poster .poster-fallback {
-    width: 140px;
-    height: 205px;
+    width: 190px;
+    height: 275px;
     border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
 }
 
 .detail-hero-info {
+    width: 100%;
+    align-items: center;
     gap: 8px;
 }
 
 .detail-hero-title {
     margin: 0;
-    font-size: 20px;
+    font-size: 22px;
     color: #ffffff;
     line-height: 1.25;
 }
@@ -360,6 +369,7 @@ header {
 .detail-tags {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 6px;
 }
 
@@ -374,9 +384,89 @@ header {
 
 .detail-hero-desc {
     margin: 2px 0 4px;
-    font-size: 13.5px;
+    font-size: 14px;
     color: #c9d1d9;
     line-height: 1.5;
+    max-width: 560px;
+}
+
+.detail-hero-info .card-actions {
+    justify-content: center;
+}
+
+/* Personal Experience Box (Psychological Map Trainer) */
+.experience-box {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.experience-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.experience-title {
+    font-size: 13.5px;
+    color: #ffffff;
+}
+
+.experience-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #00ffcc;
+    background: rgba(0, 255, 204, 0.1);
+    border: 1px solid rgba(0, 255, 204, 0.3);
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+.experience-input {
+    width: 100%;
+    box-sizing: border-box;
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    color: #e6edf3;
+    padding: 10px 12px;
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 1.4;
+    resize: vertical;
+    outline: none;
+}
+
+.experience-input:focus {
+    border-color: #238636;
+}
+
+.experience-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.experience-status {
+    font-size: 11.5px;
+    color: #8b949e;
+}
+
+.experience-status.saved {
+    color: #3fb950;
+}
+
+.experience-save-btn {
+    padding: 6px 12px;
+    font-size: 12px;
+    flex-shrink: 0;
 }
 
 .similar-section-header {
@@ -384,11 +474,10 @@ header {
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    padding: 4px 2px;
+    padding: 4px 2px 8px;
     font-size: 15px;
     color: #ffffff;
     border-bottom: 1px solid #21262d;
-    padding-bottom: 8px;
 }
 
 .ask-more-ai-btn {
@@ -473,27 +562,6 @@ header {
 .similar-row-actions .card-btn {
     padding: 4px 8px;
     font-size: 11px;
-}
-
-@media (max-width: 480px) {
-    .detail-hero.movie-card-label {
-        flex-direction: column;
-        align-items: center;
-        text-align: center;
-    }
-    .detail-hero-info {
-        align-items: center;
-    }
-    .detail-hero-poster .poster-container,
-    .detail-hero-poster .poster-img,
-    .detail-hero-poster .poster-loading,
-    .detail-hero-poster .poster-fallback {
-        width: 160px;
-        height: 235px;
-    }
-    .detail-tags, .detail-hero-info .card-actions {
-        justify-content: center;
-    }
 }
 
 /* Layer 3 AI Header Bar */

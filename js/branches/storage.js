@@ -20,6 +20,7 @@ export function getDefaultState() {
         heldBackgroundPool: [],
         checkedMovies: [],
         watchlist: [],
+        movieNotes: {},
         chatHistory: [],
         psychologicalMapText: "",
         vibeHistory: [],
@@ -45,6 +46,23 @@ export function saveVaultState(state, db, licenseKey) {
     if (db && licenseKey) {
         saveToFirebase(db, licenseKey, state);
     }
+}
+
+export function saveMovieNote(title, noteText, db, licenseKey) {
+    const state = getVaultState();
+    state.movieNotes = state.movieNotes || {};
+    const cleanNote = (noteText || "").trim();
+
+    if (cleanNote) {
+        state.movieNotes[title] = cleanNote;
+        // Also mark as interacted so it feeds into the user's profile
+        state.interactedWithCurrent = true;
+    } else {
+        delete state.movieNotes[title];
+    }
+
+    saveVaultState(state, db, licenseKey);
+    return cleanNote;
 }
 
 export function toggleWatched(title, db, licenseKey) {

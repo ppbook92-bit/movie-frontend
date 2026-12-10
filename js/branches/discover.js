@@ -1,4 +1,4 @@
-// Branch: Local-First Discover (Poster Grid, Categories & Hero Detail + More Like This — 0 API Tokens)
+// Branch: Local-First Discover (Poster Grid, Categories, Hero Detail & Personal Experience Notes — 0 API Tokens)
 import { getVaultState } from './storage.js';
 import { injectPosters } from './posters.js';
 
@@ -34,6 +34,13 @@ export async function loadCatalog() {
 
 function escapeAttr(str) {
     return (str || "").replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function escapeHtml(str) {
+    return (str || "")
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
 }
 
 function scoreSimilarity(seed, candidate) {
@@ -127,6 +134,7 @@ function renderDetailView(seed) {
     const state = getVaultState();
     const watchedSet = new Set((state.checkedMovies || []).map(t => t.toLowerCase()));
     const savedSet = new Set((state.watchlist || []).map(m => (m.title || "").toLowerCase()));
+    const existingNote = (state.movieNotes && state.movieNotes[seed.title]) || "";
 
     const isWatched = watchedSet.has(seed.title.toLowerCase());
     const isSaved = savedSet.has(seed.title.toLowerCase());
@@ -196,6 +204,18 @@ function renderDetailView(seed) {
                     <button type="button" class="card-btn btn-watched ${isWatched ? 'active' : ''}" onclick="toggleWatchedCard(this)">${isWatched ? '✓ Watched' : '✓ Seen'}</button>
                     <a class="card-btn btn-trailer" href="${trailerUrl}" target="_blank" rel="noopener">▶ Trailer</a>
                 </div>
+            </div>
+        </div>
+
+        <div class="experience-box">
+            <div class="experience-header">
+                <span class="experience-title">🧠 How did <b>${seed.title}</b> hit you?</span>
+                <span class="experience-badge">Trains your Taste Map</span>
+            </div>
+            <textarea id="movieExperienceInput" class="experience-input" rows="2" placeholder="Share what you loved, hated, or how it made you feel... (e.g., 'Loved the lonely rain atmosphere and ending, hated the slow middle')">${escapeHtml(existingNote)}</textarea>
+            <div class="experience-footer">
+                <span id="experienceStatus" class="experience-status">${existingNote ? '✓ Saved to your taste profile' : 'Private • Used to personalize your AI picks'}</span>
+                <button type="button" class="action-btn experience-save-btn" onclick="saveMovieExperience('${safeTitle}')">Save Feeling</button>
             </div>
         </div>
 
