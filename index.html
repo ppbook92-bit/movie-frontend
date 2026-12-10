@@ -31,19 +31,23 @@
         <button id="nav-ai" class="app-nav-btn" onclick="switchAppView('ai')">✨ Ask AI</button>
     </nav>
 
-    <!-- VIEW 1: Local-First Discover (Poster Grid + Categories + More Like This) -->
+    <!-- VIEW 1: Local-First Discover (Poster Grid + Categories + Hero Detail & More Like This) -->
     <section id="discover-view" class="app-view active">
-        <div class="discover-toolbar">
-            <input type="text" id="discoverSearch" class="discover-search" placeholder="Search a title for 'More Like This' (e.g., Your Name)..." oninput="handleDiscoverSearch(this.value)">
-            <div class="mode-toggle" role="group" aria-label="Discover Format Filter">
-                <button class="mode-btn discover-fmt-btn active" onclick="setDiscoverFormat('all', this)">All</button>
-                <button class="mode-btn discover-fmt-btn" onclick="setDiscoverFormat('movies', this)">Movies</button>
-                <button class="mode-btn discover-fmt-btn" onclick="setDiscoverFormat('anime', this)">Anime</button>
+        <div id="discover-browse-wrap">
+            <div class="discover-toolbar">
+                <input type="text" id="discoverSearch" class="discover-search" placeholder="Search a title for 'More Like This' (e.g., Your Name)..." oninput="handleDiscoverSearch(this.value)">
+                <div class="mode-toggle" role="group" aria-label="Discover Format Filter">
+                    <button class="mode-btn discover-fmt-btn active" onclick="setDiscoverFormat('all', this)">All</button>
+                    <button class="mode-btn discover-fmt-btn" onclick="setDiscoverFormat('movies', this)">Movies</button>
+                    <button class="mode-btn discover-fmt-btn" onclick="setDiscoverFormat('anime', this)">Anime</button>
+                </div>
             </div>
+            <div id="discover-categories" class="discover-categories"></div>
+            <div id="discover-grid" class="discover-grid"></div>
         </div>
-        <div id="discover-categories" class="discover-categories"></div>
-        <div id="discover-similar-banner" class="discover-similar-banner" style="display:none;"></div>
-        <div id="discover-grid" class="discover-grid"></div>
+
+        <!-- Hero Detail Spotlight + Vertical "More Like This" List -->
+        <div id="discover-detail" class="discover-detail" style="display:none;"></div>
     </section>
 
     <!-- VIEW 2: Layer 3 — "Express Yourself" AI Chat -->

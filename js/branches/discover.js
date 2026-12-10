@@ -1,4 +1,4 @@
-// Branch: Local-First Discover (Poster Grid, Categories & "More Like This" — 0 API Tokens)
+// Branch: Local-First Discover (Poster Grid, Categories & Hero Detail + More Like This — 0 API Tokens)
 import { getVaultState } from './storage.js';
 import { injectPosters } from './posters.js';
 
@@ -59,6 +59,15 @@ function scoreSimilarity(seed, candidate) {
     return score;
 }
 
+function getSimilarItems(seed) {
+    return catalogData
+        .map(item => ({ item, score: scoreSimilarity(seed, item) }))
+        .filter(x => x.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 12)
+        .map(x => x.item);
+}
+
 function getFilteredItems() {
     let items = [...catalogData];
 
@@ -68,21 +77,12 @@ function getFilteredItems() {
         items = items.filter(m => m.is_movie === false);
     }
 
-    if (activeSimilarSeed) {
-        return items
-            .map(item => ({ item, score: scoreSimilarity(activeSimilarSeed, item) }))
-            .filter(x => x.score > 0)
-            .sort((a, b) => b.score - a.score)
-            .map(x => x.item);
-    }
-
     if (activeCategory !== "All") {
         items = items.filter(m => (m.categories || []).includes(activeCategory));
     }
 
     if (searchQuery.trim()) {
         const q = searchQuery.trim().toLowerCase();
-        // Check if query matches a title directly -> show it + its similar matches
         const exactMatch = catalogData.find(m => m.title.toLowerCase().includes(q));
         const directMatches = items.filter(m =>
             m.title.toLowerCase().includes(q) ||
@@ -111,27 +111,124 @@ export function renderCategoryPills() {
     if (!bar) return;
 
     bar.innerHTML = CATEGORIES.map(cat => {
-        const isActive = !activeSimilarSeed && activeCategory === cat;
+        const isActive = activeCategory === cat;
         return `<button class="cat-pill ${isActive ? 'active' : ''}" onclick="setDiscoverCategory('${escapeAttr(cat)}')">${cat}</button>`;
     }).join('');
 }
 
+function renderDetailView(seed) {
+    const browseWrap = document.getElementById('discover-browse-wrap');
+    const detailEl = document.getElementById('discover-detail');
+    if (!detailEl) return;
+
+    if (browseWrap) browseWrap.style.display = 'none';
+    detailEl.style.display = 'flex';
+
+    const state = getVaultState();
+    const watchedSet = new Set((state.checkedMovies || []).map(t => t.toLowerCase()));
+    const savedSet = new Set((state.watchlist || []).map(m => (m.title || "").toLowerCase()));
+
+    const isWatched = watchedSet.has(seed.title.toLowerCase());
+    const isSaved = savedSet.has(seed.title.toLowerCase());
+    const typeLabel = seed.is_movie ? "Movie" : "Anime";
+    const typeClass = seed.is_movie ? "pill-movie" : "pill-anime";
+    const safeTitle = escapeAttr(seed.title);
+    const trailerUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(seed.title + " " + (seed.year || "") + " official trailer")}`;
+    const tagsHtml = (seed.categories || []).map(c => `<span class="detail-tag">${c}</span>`).join('');
+
+    const similarList = getSimilarItems(seed);
+
+    const similarRowsHtml = similarList.map(m => {
+        const mWatched = watchedSet.has(m.title.toLowerCase());
+        const mSaved = savedSet.has(m.title.toLowerCase());
+        const mType = m.is_movie ? "Movie" : "Anime";
+        const mClass = m.is_movie ? "pill-movie" : "pill-anime";
+        const mSafe = escapeAttr(m.title);
+
+        return `
+            <div class="similar-row movie-card-label ${mWatched ? 'card-is-watched' : ''}"
+                 data-title="${mSafe}"
+                 data-year="${escapeAttr(m.year)}"
+                 data-desc="${escapeAttr(m.desc)}"
+                 data-ismovie="${m.is_movie ? 'true' : 'false'}">
+                <div class="similar-thumb" onclick="showSimilarTo('${mSafe}')">
+                    <div class="poster-container"></div>
+                </div>
+                <div class="movie-text-content similar-row-info">
+                    <div class="similar-row-top" onclick="showSimilarTo('${mSafe}')">
+                        <div class="similar-row-title"><b>${m.title}</b> <span class="card-year">(${m.year})</span></div>
+                        <span class="type-pill ${mClass}">${mType}</span>
+                    </div>
+                    <div class="similar-row-desc" onclick="showSimilarTo('${mSafe}')">${m.desc}</div>
+                    <div class="similar-row-actions">
+                        <button type="button" class="card-btn btn-save ${mSaved ? 'active' : ''}" onclick="toggleSaveCard(this)">${mSaved ? '★ Saved' : '+ Save'}</button>
+                        <button type="button" class="card-btn btn-watched ${mWatched ? 'active' : ''}" onclick="toggleWatchedCard(this)">${mWatched ? '✓ Watched' : '✓ Seen'}</button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    detailEl.innerHTML = `
+        <div class="detail-topbar">
+            <button class="detail-back-btn" onclick="clearDiscoverSimilar()">← Back to Discover</button>
+            <button class="detail-close-btn" onclick="clearDiscoverSimilar()" aria-label="Close">✕</button>
+        </div>
+
+        <div class="detail-hero movie-card-label ${isWatched ? 'card-is-watched' : ''}"
+             data-title="${safeTitle}"
+             data-year="${escapeAttr(seed.year)}"
+             data-desc="${escapeAttr(seed.desc)}"
+             data-ismovie="${seed.is_movie ? 'true' : 'false'}">
+            <div class="detail-hero-poster">
+                <div class="poster-container"></div>
+            </div>
+            <div class="movie-text-content detail-hero-info">
+                <div class="card-meta-row">
+                    <span class="type-pill ${typeClass}">${typeLabel}</span>
+                    <span class="card-year">${seed.year}</span>
+                </div>
+                <h2 class="detail-hero-title"><b>${seed.title}</b></h2>
+                <div class="detail-tags">${tagsHtml}</div>
+                <p class="detail-hero-desc">${seed.desc}</p>
+                <div class="card-actions">
+                    <button type="button" class="card-btn btn-save ${isSaved ? 'active' : ''}" onclick="toggleSaveCard(this)">${isSaved ? '★ Saved' : '+ Save'}</button>
+                    <button type="button" class="card-btn btn-watched ${isWatched ? 'active' : ''}" onclick="toggleWatchedCard(this)">${isWatched ? '✓ Watched' : '✓ Seen'}</button>
+                    <a class="card-btn btn-trailer" href="${trailerUrl}" target="_blank" rel="noopener">▶ Trailer</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="similar-section-header">
+            <span>More Like <b>${seed.title}</b></span>
+            <button class="ask-more-ai-btn" onclick="askAIFromDiscover('More hidden gems like ${safeTitle}')">✨ Ask AI for Deeper Picks</button>
+        </div>
+
+        <div class="similar-list">
+            ${similarRowsHtml}
+        </div>
+    `;
+
+    setTimeout(injectPosters, 30);
+    const discoverView = document.getElementById('discover-view');
+    if (discoverView) discoverView.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 export function renderDiscoverGrid() {
+    const browseWrap = document.getElementById('discover-browse-wrap');
+    const detailEl = document.getElementById('discover-detail');
     const grid = document.getElementById('discover-grid');
-    const banner = document.getElementById('discover-similar-banner');
     if (!grid) return;
 
-    if (banner) {
-        if (activeSimilarSeed) {
-            banner.style.display = 'flex';
-            banner.innerHTML = `
-                <span>✨ More like <b>${activeSimilarSeed.title}</b></span>
-                <button class="clear-similar-btn" onclick="clearDiscoverSimilar()">✕ Show All</button>
-            `;
-        } else {
-            banner.style.display = 'none';
-            banner.innerHTML = '';
-        }
+    if (activeSimilarSeed) {
+        renderDetailView(activeSimilarSeed);
+        return;
+    }
+
+    if (browseWrap) browseWrap.style.display = 'flex';
+    if (detailEl) {
+        detailEl.style.display = 'none';
+        detailEl.innerHTML = '';
     }
 
     const items = getFilteredItems();
@@ -165,7 +262,7 @@ export function renderDiscoverGrid() {
                  data-year="${escapeAttr(m.year)}"
                  data-desc="${escapeAttr(m.desc)}"
                  data-ismovie="${m.is_movie ? 'true' : 'false'}">
-                <div class="discover-poster-wrap" onclick="showSimilarTo('${safeTitle}')" title="Tap for more like ${safeTitle}">
+                <div class="discover-poster-wrap" onclick="showSimilarTo('${safeTitle}')" title="Tap to open ${safeTitle}">
                     <div class="poster-container"></div>
                     <span class="type-pill ${typeClass} discover-pill">${typeLabel}</span>
                 </div>
@@ -209,10 +306,7 @@ export function showSimilarTo(title) {
     const seed = catalogData.find(m => m.title.toLowerCase() === (title || "").toLowerCase());
     if (!seed) return;
     activeSimilarSeed = seed;
-    renderCategoryPills();
     renderDiscoverGrid();
-    const discoverView = document.getElementById('discover-view');
-    if (discoverView) discoverView.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 export function clearDiscoverSimilar() {

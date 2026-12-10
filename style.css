@@ -131,6 +131,11 @@ header {
 #discover-view {
     overflow-y: auto;
     padding: 12px 14px 24px;
+}
+
+#discover-browse-wrap {
+    display: flex;
+    flex-direction: column;
     gap: 10px;
 }
 
@@ -187,28 +192,6 @@ header {
     background: #238636;
     border-color: #238636;
     color: #ffffff;
-}
-
-.discover-similar-banner {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: rgba(35, 134, 54, 0.14);
-    border: 1px solid #238636;
-    border-radius: 8px;
-    padding: 8px 12px;
-    font-size: 13px;
-    color: #e6edf3;
-}
-
-.clear-similar-btn {
-    background: #21262d;
-    color: #e6edf3;
-    border: 1px solid #30363d;
-    border-radius: 6px;
-    padding: 4px 8px;
-    font-size: 12px;
-    cursor: pointer;
 }
 
 .discover-grid {
@@ -305,6 +288,212 @@ header {
     text-align: center;
     padding: 36px 16px;
     color: #c9d1d9;
+}
+
+/* Hero Detail Spotlight + YouTube-Style Similar List */
+.discover-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    max-width: 760px;
+    width: 100%;
+    margin: 0 auto;
+}
+
+.detail-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.detail-back-btn, .detail-close-btn {
+    background: #21262d;
+    color: #e6edf3;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.detail-back-btn:hover, .detail-close-btn:hover {
+    background: #30363d;
+}
+
+.detail-hero.movie-card-label {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 16px;
+    background: linear-gradient(160deg, #161b22 0%, #0d1117 100%);
+    border: 1px solid #30363d;
+    border-radius: 14px;
+    padding: 16px;
+    margin: 0;
+}
+
+.detail-hero-poster {
+    flex-shrink: 0;
+}
+
+.detail-hero-poster .poster-container,
+.detail-hero-poster .poster-img,
+.detail-hero-poster .poster-loading,
+.detail-hero-poster .poster-fallback {
+    width: 140px;
+    height: 205px;
+    border-radius: 10px;
+}
+
+.detail-hero-info {
+    gap: 8px;
+}
+
+.detail-hero-title {
+    margin: 0;
+    font-size: 20px;
+    color: #ffffff;
+    line-height: 1.25;
+}
+
+.detail-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.detail-tag {
+    font-size: 11px;
+    color: #8b949e;
+    background: #21262d;
+    border: 1px solid #30363d;
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+.detail-hero-desc {
+    margin: 2px 0 4px;
+    font-size: 13.5px;
+    color: #c9d1d9;
+    line-height: 1.5;
+}
+
+.similar-section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 2px;
+    font-size: 15px;
+    color: #ffffff;
+    border-bottom: 1px solid #21262d;
+    padding-bottom: 8px;
+}
+
+.ask-more-ai-btn {
+    background: rgba(35, 134, 54, 0.16);
+    color: #3fb950;
+    border: 1px solid #238636;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.similar-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.similar-row.movie-card-label {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 12px;
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 10px;
+    padding: 10px;
+    margin: 0;
+}
+
+.similar-thumb {
+    flex-shrink: 0;
+    cursor: pointer;
+}
+
+.similar-thumb .poster-container,
+.similar-thumb .poster-img,
+.similar-thumb .poster-loading,
+.similar-thumb .poster-fallback {
+    width: 72px;
+    height: 104px;
+    border-radius: 6px;
+}
+
+.similar-row-info {
+    gap: 5px;
+}
+
+.similar-row-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.similar-row-title {
+    font-size: 14px;
+    color: #ffffff;
+    line-height: 1.3;
+}
+
+.similar-row-desc {
+    font-size: 12px;
+    color: #8b949e;
+    line-height: 1.4;
+    cursor: pointer;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.similar-row-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.similar-row-actions .card-btn {
+    padding: 4px 8px;
+    font-size: 11px;
+}
+
+@media (max-width: 480px) {
+    .detail-hero.movie-card-label {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+    .detail-hero-info {
+        align-items: center;
+    }
+    .detail-hero-poster .poster-container,
+    .detail-hero-poster .poster-img,
+    .detail-hero-poster .poster-loading,
+    .detail-hero-poster .poster-fallback {
+        width: 160px;
+        height: 235px;
+    }
+    .detail-tags, .detail-hero-info .card-actions {
+        justify-content: center;
+    }
 }
 
 /* Layer 3 AI Header Bar */
