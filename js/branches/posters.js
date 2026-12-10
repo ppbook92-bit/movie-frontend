@@ -1,17 +1,33 @@
-// Branch: Poster Fetching Engine (AniList GraphQL, iTunes, TVMaze & Local Cache)
+// Branch: Poster & Direct Trailer Fetching Engine (AniList GraphQL, iTunes, TVMaze & Local Cache)
 import { CONFIG } from '../config.js';
 
 const POSTER_CACHE_KEY = 'chillipick_poster_cache_v1';
+const TRAILER_CACHE_KEY = 'chillipick_trailer_cache_v1';
+
 let posterCache = {};
+let trailerCache = {};
+
 try {
     posterCache = JSON.parse(localStorage.getItem(POSTER_CACHE_KEY) || '{}');
 } catch (e) {
     posterCache = {};
 }
 
+try {
+    trailerCache = JSON.parse(localStorage.getItem(TRAILER_CACHE_KEY) || '{}');
+} catch (e) {
+    trailerCache = {};
+}
+
 function savePosterCache() {
     try {
         localStorage.setItem(POSTER_CACHE_KEY, JSON.stringify(posterCache));
+    } catch (e) {}
+}
+
+function saveTrailerCache() {
+    try {
+        localStorage.setItem(TRAILER_CACHE_KEY, JSON.stringify(trailerCache));
     } catch (e) {}
 }
 
@@ -30,17 +46,20 @@ export async function fetchWithTimeout(url, options = {}, ms = 3000) {
 }
 
 async function fetchAniList(q) {
-    if (!q || q.length < 2) return "";
-    const query = `query ($search: String) { Media (search: $search, type: ANIME) { coverImage { extraLarge large } } }`;
+    if (!q || q.length < 2) return { imgUrl: "", trailerId: "" };
+    const query = `query ($search: String) { Media (search: $search, type: ANIME) { coverImage { extraLarge large } trailer { id site } } }`;
     const d = await fetchWithTimeout("https://graphql.anilist.co", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Accept": "application/json" },
         body: JSON.stringify({ query: query, variables: { search: q } })
     }, 2500);
-    if (d && d.data && d.data.Media && d.data.Media.coverImage) {
-        return d.data.Media.coverImage.extraLarge || d.data.Media.coverImage.large;
+    if (d && d.data && d.data.Media) {
+        const media = d.data.Media;
+        const imgUrl = media.coverImage ? (media.coverImage.extraLarge || media.coverImage.large || "") : "";
+        const trailerId = (media.trailer && media.trailer.site === "youtube" && media.trailer.id) ? media.trailer.id : "";
+        return { imgUrl, trailerId };
     }
-    return "";
+    return { imgUrl: "", trailerId: "" };
 }
 
 async function fetchMoviesAndShows(q) {
@@ -54,6 +73,14 @@ async function fetchMoviesAndShows(q) {
         return tv.image.original || tv.image.medium;
     }
     return "";
+}
+
+function applyDirectTrailerLink(label, trailerId) {
+    if (!trailerId) return;
+    const trailerBtn = label.querySelector('.btn-trailer');
+    if (trailerBtn) {
+        trailerBtn.href = `https://www.youtube.com/watch?v=${encodeURIComponent(trailerId)}`;
+    }
 }
 
 export async function injectPosters() {
@@ -89,8 +116,14 @@ export async function injectPosters() {
 
         const cacheKey = `${isMovieTag ? 'm' : 'a'}:${cleanTitle.toLowerCase()}`;
         let imgUrl = CONFIG.CUSTOM_POSTERS[cleanTitle] || posterCache[cacheKey];
+        let trailerId = (label.dataset.trailerid || "").trim() || trailerCache[cacheKey] || "";
 
-        if (!imgUrl) {
+        if (trailerId) {
+            applyDirectTrailerLink(label, trailerId);
+        }
+
+        // Fetch poster (and anime trailer ID if missing)
+        if (!imgUrl || (!isMovieTag && !trailerId && label.querySelector('.btn-trailer'))) {
             let variant1 = cleanTitle;
             let variant2 = cleanTitle.split(/[:\/–—]/)[0].trim();
             let variant3 = variant2.split(' ').slice(0, 2).join(' ');
@@ -98,11 +131,29 @@ export async function injectPosters() {
             let queries = [variant1, variant2, variant3];
             for (let q of queries) {
                 if (!q) continue;
-                imgUrl = isMovieTag ? await fetchMoviesAndShows(q) : await fetchAniList(q);
-                if (imgUrl) {
-                    posterCache[cacheKey] = imgUrl;
-                    savePosterCache();
-                    break;
+                if (isMovieTag) {
+                    if (!imgUrl) {
+                        imgUrl = await fetchMoviesAndShows(q);
+                        if (imgUrl) {
+                            posterCache[cacheKey] = imgUrl;
+                            savePosterCache();
+                            break;
+                        }
+                    }
+                } else {
+                    const res = await fetchAniList(q);
+                    if (res.imgUrl && !imgUrl) {
+                        imgUrl = res.imgUrl;
+                        posterCache[cacheKey] = imgUrl;
+                        savePosterCache();
+                    }
+                    if (res.trailerId && !trailerId) {
+                        trailerId = res.trailerId;
+                        trailerCache[cacheKey] = trailerId;
+                        saveTrailerCache();
+                        applyDirectTrailerLink(label, trailerId);
+                    }
+                    if (imgUrl) break;
                 }
             }
         }

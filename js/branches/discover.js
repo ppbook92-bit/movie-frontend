@@ -22,7 +22,7 @@ let searchQuery = "";
 export async function loadCatalog() {
     if (catalogData.length > 0) return catalogData;
     try {
-        const res = await fetch('data/catalog.json?v=1');
+        const res = await fetch('data/catalog.json?v=2');
         if (!res.ok) throw new Error("Catalog fetch failed");
         catalogData = await res.json();
     } catch (e) {
@@ -141,7 +141,9 @@ function renderDetailView(seed) {
     const typeLabel = seed.is_movie ? "Movie" : "Anime";
     const typeClass = seed.is_movie ? "pill-movie" : "pill-anime";
     const safeTitle = escapeAttr(seed.title);
-    const trailerUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(seed.title + " " + (seed.year || "") + " official trailer")}`;
+    const trailerUrl = seed.trailer_id
+        ? `https://www.youtube.com/watch?v=${encodeURIComponent(seed.trailer_id)}`
+        : `https://www.youtube.com/results?search_query=${encodeURIComponent(seed.title + " " + (seed.year || "") + " official trailer")}`;
     const tagsHtml = (seed.categories || []).map(c => `<span class="detail-tag">${c}</span>`).join('');
 
     const similarList = getSimilarItems(seed);
@@ -187,7 +189,8 @@ function renderDetailView(seed) {
              data-title="${safeTitle}"
              data-year="${escapeAttr(seed.year)}"
              data-desc="${escapeAttr(seed.desc)}"
-             data-ismovie="${seed.is_movie ? 'true' : 'false'}">
+             data-ismovie="${seed.is_movie ? 'true' : 'false'}"
+             data-trailerid="${escapeAttr(seed.trailer_id || '')}">
             <div class="detail-hero-poster">
                 <div class="poster-container"></div>
             </div>
