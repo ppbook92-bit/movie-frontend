@@ -1,6 +1,8 @@
-// Branch: My Watchlist Slide-Out Drawer
+// Branch: My Library Slide-Out Drawer (Watchlist + Watched History)
 import { getVaultState } from './storage.js';
 import { injectPosters } from './posters.js';
+
+let currentDrawerTab = 'watchlist';
 
 export function updateWatchlistBadge() {
     const state = getVaultState();
@@ -11,13 +13,47 @@ export function updateWatchlistBadge() {
     }
 }
 
+export function switchDrawerTab(tab) {
+    currentDrawerTab = tab === 'watched' ? 'watched' : 'watchlist';
+    const wlTab = document.getElementById('tab-watchlist');
+    const watchedTab = document.getElementById('tab-watched');
+    if (wlTab) wlTab.classList.toggle('active', currentDrawerTab === 'watchlist');
+    if (watchedTab) watchedTab.classList.toggle('active', currentDrawerTab === 'watched');
+    renderWatchlistDrawer();
+}
+
 export function renderWatchlistDrawer() {
     const container = document.getElementById("watchlist-items");
     if (!container) return;
 
     const state = getVaultState();
-    const list = state.watchlist || [];
 
+    if (currentDrawerTab === 'watched') {
+        const watched = [...(state.checkedMovies || [])].reverse();
+        if (watched.length === 0) {
+            container.innerHTML = `
+                <div class="watchlist-empty">
+                    <div style="font-size: 28px; margin-bottom: 8px;">🎬</div>
+                    <div>No watched titles yet.</div>
+                    <div style="font-size: 12px; color: #8b949e; margin-top: 4px;">Tap <b>✓ Seen</b> on any pick to train your taste profile.</div>
+                </div>`;
+            return;
+        }
+
+        let html = `<div class="watched-count-note">${watched.length} title${watched.length === 1 ? '' : 's'} marked as watched</div>`;
+        watched.forEach(rawTitle => {
+            const safeJsTitle = rawTitle.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+            html += `
+            <div class="watched-row">
+                <span class="watched-title">${rawTitle}</span>
+                <button class="card-btn btn-remove" onclick="undoWatched('${safeJsTitle}')">Undo</button>
+            </div>`;
+        });
+        container.innerHTML = html;
+        return;
+    }
+
+    const list = state.watchlist || [];
     if (list.length === 0) {
         container.innerHTML = `
             <div class="watchlist-empty">

@@ -42,12 +42,14 @@ import {
     updateWatchlistBadge,
     renderWatchlistDrawer,
     openWatchlistDrawer,
-    closeWatchlistDrawer
+    closeWatchlistDrawer,
+    switchDrawerTab
 } from './branches/watchlist.js';
 
 // 1. Initialize Core State & Services
 const licenseKey = getLicenseKey();
 const db = initFirebase(CONFIG.FIREBASE);
+let activeMediaMode = 'all';
 
 // 2. DOM Elements
 const chatContainer = document.getElementById("chat-container");
@@ -56,6 +58,12 @@ const installBtn = document.getElementById('installBtn');
 const notifyBtn = document.getElementById('notifyBtn');
 
 // 3. User Actions / Coordinators
+export function setMediaMode(mode, btn) {
+    activeMediaMode = mode;
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+}
+
 export function pickVibe(vibeText) {
     if (!inputElement) return;
     inputElement.value = vibeText;
@@ -63,8 +71,15 @@ export function pickVibe(vibeText) {
 }
 
 export async function send() {
-    const text = inputElement ? inputElement.value.trim() : "";
-    if (!text) return;
+    const rawText = inputElement ? inputElement.value.trim() : "";
+    if (!rawText) return;
+
+    const modeSuffix = activeMediaMode === 'movies'
+        ? " (Live-action movies/shows ONLY, no anime)"
+        : activeMediaMode === 'anime'
+            ? " (Anime ONLY, no live-action)"
+            : "";
+    const text = rawText + modeSuffix;
 
     const state = getVaultState();
 
@@ -76,12 +91,13 @@ export async function send() {
     state.heldBackgroundPool = deduplicateMovies([...state.heldBackgroundPool, ...toHold], checkedLower);
     state.uncheckedPool = [];
 
-    if (!state.vibeHistory.includes(text)) {
-        state.vibeHistory.push(text);
+    if (!state.vibeHistory.includes(rawText)) {
+        state.vibeHistory.push(rawText);
     }
     saveVaultState(state, db, licenseKey);
 
-    addMessage(text, "user", chatContainer);
+    const modeBadge = activeMediaMode === 'movies' ? " [Movies Only]" : activeMediaMode === 'anime' ? " [Anime Only]" : "";
+    addMessage(rawText + modeBadge, "user", chatContainer);
     if (inputElement) inputElement.value = "";
 
     const typingId = showTyping("Finding recommendations for you...", chatContainer);
@@ -266,11 +282,17 @@ export function handleRemoveFromWatchlist(title) {
     renderWatchlistDrawer();
 }
 
+export function handleUndoWatched(title) {
+    toggleWatched(title, db, licenseKey);
+    renderWatchlistDrawer();
+}
+
 export function handleRequestPush() {
     requestPush(licenseKey, (text, sender) => addMessage(text, sender, chatContainer), notifyBtn, db);
 }
 
 // 4. Attach to Window for Full Backward Compatibility
+window.setMediaMode = setMediaMode;
 window.pickVibe = pickVibe;
 window.send = send;
 window.deliverPrevPart = deliverPrevPart;
@@ -281,8 +303,10 @@ window.toggleSaveCard = handleToggleSaveCard;
 window.toggleWatchedCard = handleToggleWatchedCard;
 window.openWatchlist = openWatchlistDrawer;
 window.closeWatchlist = closeWatchlistDrawer;
+window.switchDrawerTab = switchDrawerTab;
 window.markWatchlistWatched = handleMarkWatchlistWatched;
 window.removeFromWatchlist = handleRemoveFromWatchlist;
+window.undoWatched = handleUndoWatched;
 
 // 5. Bootstrap App on Load
 window.addEventListener('load', async () => {

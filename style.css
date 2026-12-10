@@ -330,9 +330,10 @@ header {
     border: 1px solid #484f58 !important;
 }
 
-/* 1-Tap Starter Vibe Chips */
+/* Format Filter + 1-Tap Starter Vibe Chips */
 .vibe-chips {
     display: flex;
+    align-items: center;
     gap: 8px;
     padding: 8px 16px;
     background: #0d1117;
@@ -344,6 +345,31 @@ header {
 
 .vibe-chips::-webkit-scrollbar {
     display: none;
+}
+
+.mode-toggle {
+    display: inline-flex;
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 999px;
+    padding: 2px;
+    flex-shrink: 0;
+}
+
+.mode-btn {
+    background: transparent;
+    color: #8b949e;
+    border: none;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.mode-btn.active {
+    background: #238636;
+    color: #ffffff;
 }
 
 .vibe-chip {
@@ -386,7 +412,7 @@ header {
     outline: none;
 }
 
-/* Watchlist Slide-Out Drawer */
+/* Library Slide-Out Drawer */
 #watchlist-overlay {
     position: fixed;
     inset: 0;
@@ -442,6 +468,29 @@ header {
     font-size: 14px;
 }
 
+.drawer-tabs {
+    display: flex;
+    border-bottom: 1px solid #30363d;
+    background: #0d1117;
+}
+
+.drawer-tab {
+    flex: 1;
+    background: transparent;
+    color: #8b949e;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.drawer-tab.active {
+    color: #ffffff;
+    border-bottom-color: #238636;
+}
+
 .drawer-body {
     flex: 1;
     overflow-y: auto;
@@ -453,4 +502,28 @@ header {
     color: #c9d1d9;
     padding: 40px 16px;
     font-size: 14px;
+}
+
+.watched-count-note {
+    font-size: 12px;
+    color: #8b949e;
+    margin-bottom: 10px;
+}
+
+.watched-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+}
+
+.watched-title {
+    font-size: 13px;
+    color: #e6edf3;
+    font-weight: 600;
 }

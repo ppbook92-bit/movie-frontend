@@ -18,7 +18,7 @@
         </div>
         <div class="header-btns">
             <button id="watchlistBtn" class="watchlist-btn" onclick="openWatchlist()">
-                ★ Watchlist <span id="watchlistCount" class="wl-badge">0</span>
+                ★ Library <span id="watchlistCount" class="wl-badge">0</span>
             </button>
             <button id="installBtn" class="action-btn">Install App</button>
             <button id="notifyBtn" class="action-btn" onclick="requestPush()">Daily Tips</button>
@@ -30,6 +30,11 @@
     </div>
 
     <div id="vibe-chips" class="vibe-chips">
+        <div class="mode-toggle" role="group" aria-label="Format Filter">
+            <button class="mode-btn active" data-mode="all" onclick="setMediaMode('all', this)">All</button>
+            <button class="mode-btn" data-mode="movies" onclick="setMediaMode('movies', this)">Movies</button>
+            <button class="mode-btn" data-mode="anime" onclick="setMediaMode('anime', this)">Anime</button>
+        </div>
         <button class="vibe-chip" onclick="pickVibe('Mind-bending Sci-Fi')">🧠 Mind-bending Sci-Fi</button>
         <button class="vibe-chip" onclick="pickVibe('Cozy Slice of Life Anime')">☕ Cozy Anime</button>
         <button class="vibe-chip" onclick="pickVibe('90s Neo-Noir Thrillers')">🌃 90s Thrillers</button>
@@ -42,12 +47,16 @@
         <button class="send-btn" onclick="send()">Send</button>
     </div>
 
-    <!-- My Watchlist Slide-Out Drawer -->
+    <!-- Library Slide-Out Drawer (Watchlist + Watched History) -->
     <div id="watchlist-overlay" onclick="closeWatchlist()"></div>
     <aside id="watchlist-drawer">
         <div class="drawer-header">
-            <span>★ My Watchlist</span>
+            <span>★ My Library</span>
             <button class="drawer-close" onclick="closeWatchlist()">✕</button>
+        </div>
+        <div class="drawer-tabs">
+            <button id="tab-watchlist" class="drawer-tab active" onclick="switchDrawerTab('watchlist')">★ Watchlist</button>
+            <button id="tab-watched" class="drawer-tab" onclick="switchDrawerTab('watched')">✓ Watched</button>
         </div>
         <div id="watchlist-items" class="drawer-body"></div>
     </aside>
