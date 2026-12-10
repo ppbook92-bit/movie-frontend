@@ -20,6 +20,7 @@ export function getDefaultState() {
         heldBackgroundPool: [],
         checkedMovies: [],
         watchlist: [],
+        chatHistory: [],
         psychologicalMapText: "",
         vibeHistory: [],
         lastDropSlot: ""

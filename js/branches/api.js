@@ -16,7 +16,8 @@ export async function sendChatMessage({
             psychological_map: state.psychologicalMapText || "",
             checked_movies: state.checkedMovies || [],
             vibe_history: state.vibeHistory || [],
-            exclude_titles: excludeList || []
+            exclude_titles: excludeList || [],
+            chat_history: (state.chatHistory || []).slice(-10)
         })
     });
     return await res.json();
@@ -36,7 +37,8 @@ export async function requestVaultRefill({
             psychological_map: state.psychologicalMapText || "",
             checked_movies: state.checkedMovies || [],
             vibe_history: state.vibeHistory || [],
-            exclude_titles: excludeList || []
+            exclude_titles: excludeList || [],
+            chat_history: (state.chatHistory || []).slice(-10)
         })
     });
     return await res.json();

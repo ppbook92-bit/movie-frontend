@@ -129,6 +129,18 @@ export async function send() {
 
             const firstPart = state.parts[0];
             recordPartShown(firstPart, state);
+
+            // Append rolling conversation memory (last 5 user/assistant exchanges)
+            state.chatHistory = state.chatHistory || [];
+            state.chatHistory.push({ role: "user", text });
+            state.chatHistory.push({
+                role: "assistant",
+                shown_titles: firstPart.map(m => m.title).filter(Boolean)
+            });
+            if (state.chatHistory.length > 10) {
+                state.chatHistory = state.chatHistory.slice(-10);
+            }
+
             saveVaultState(state, db, licenseKey);
 
             addMessage(renderPartHTML(firstPart, state, "Your Recommendations"), "ai", chatContainer);
