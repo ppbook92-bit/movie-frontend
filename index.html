@@ -5,7 +5,7 @@
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" href="icons/icon-192.png">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
-    <link rel="stylesheet" href="style.css?v=4">
+    <link rel="stylesheet" href="style.css?v=5">
     <meta name="theme-color" content="#0b0e14">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>ChilliPick: Movie & Anime Recommendations</title>
@@ -37,7 +37,7 @@
             <div id="home-shelves" class="home-shelves"></div>
 
             <footer class="motn-attribution">
-                Data and images provided by <a href="https://www.movieofthenight.com/about/api" target="_blank" rel="noopener">Streaming Availability API by Movie of the Night</a>.
+                Data and images provided by <a href="https://www.movieofthenight.com/about/api" target="_blank" rel="noopener">Movie of the Night</a>, AniList &amp; TVMaze.
             </footer>
         </div>
     </section>
@@ -50,7 +50,7 @@
             </button>
             <div class="search-input-wrap">
                 <svg class="search-inner-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.65" y2="16.65"/></svg>
-                <input type="text" id="discoverSearch" class="search-field" placeholder="Search 916+ movies & anime..." oninput="handleDiscoverSearch(this.value)" onkeydown="if(event.key==='Enter') commitRecentSearch(this.value)">
+                <input type="text" id="discoverSearch" class="search-field" placeholder="Search 4,778+ movies, anime & series..." oninput="handleDiscoverSearch(this.value)" onkeydown="if(event.key==='Enter') commitRecentSearch(this.value)">
                 <button id="searchClearBtn" class="search-clear-btn" onclick="clearSearchInput()" style="display:none;" aria-label="Clear">✕</button>
             </div>
             <button class="square-action-btn random-btn" onclick="pickRandomTitle()" title="Surprise Me (Random Pick)" aria-label="Random Pick">
@@ -201,6 +201,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 
     <!-- Tree Trunk: Connects all feature branches -->
-    <script type="module" src="js/main.js?v=4"></script>
+    <script type="module" src="js/main.js?v=5"></script>
 </body>
 </html>

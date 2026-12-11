@@ -1,4 +1,4 @@
-// Branch: Immersive Home Shelves, Full-Bleed Hero Carousel, Search, Randomizer & Sort/Filter
+// Branch: Immersive Home Shelves, Full-Bleed HD Hero Carousel, Search, Randomizer & Sort/Filter
 import { getVaultState } from './storage.js';
 import { registerCatalogPosters } from './posters.js';
 
@@ -18,12 +18,13 @@ const ALL_GENRES = [
 ];
 
 const SHELVES = [
-    { id: "top-picks", title: "Top Picks", mode: "ranked", filter: () => true },
+    { id: "top-picks", title: "Top Picks", mode: "ranked", filter: m => (m.rating || 0) >= 82 },
+    { id: "top-anime", title: "Top Anime", mode: "ranked", filter: m => m.is_movie === false },
+    { id: "top-series", title: "Top TV Series", mode: "ranked", filter: m => m.is_movie === true && (m.tags || []).includes("series") },
+    { id: "top-movies", title: "Top Movies", mode: "ranked", filter: m => m.is_movie === true && !(m.tags || []).includes("series") },
     { id: "cozy-anime", title: "Cozy Anime", mode: "grid", filter: m => (m.categories || []).includes("Cozy Anime") },
     { id: "mind-bending", title: "Mind-Bending Sci-Fi", mode: "grid", filter: m => (m.categories || []).includes("Mind-Bending Sci-Fi") },
     { id: "hidden-gems", title: "Hidden Gems", mode: "ranked", filter: m => (m.categories || []).includes("Hidden Gems") },
-    { id: "top-anime", title: "Top Anime", mode: "ranked", filter: m => m.is_movie === false },
-    { id: "top-movies", title: "Top Movies", mode: "ranked", filter: m => m.is_movie === true },
     { id: "90s-thrillers", title: "90s Thrillers", mode: "grid", filter: m => (m.categories || []).includes("90s Thrillers") },
     { id: "dark-psych", title: "Dark Psychological", mode: "grid", filter: m => (m.categories || []).includes("Dark Psychological") },
     { id: "retro-anime", title: "Retro Anime", mode: "grid", filter: m => (m.categories || []).includes("Retro Anime") },
@@ -61,7 +62,7 @@ let activeDetailSeed = null;
 export async function loadCatalog() {
     if (catalogData.length > 0) return catalogData;
     try {
-        const res = await fetch('data/catalog.json?v=3');
+        const res = await fetch('data/catalog.json?v=5');
         if (!res.ok) throw new Error("Catalog fetch failed");
         catalogData = await res.json();
         registerCatalogPosters(catalogData);
@@ -123,29 +124,33 @@ function getSimilarItems(seed) {
 }
 
 /* =========================================
-   HERO CAROUSEL
+   HERO CAROUSEL (PRIORITIZES FULL-HD POSTERS)
 ========================================= */
 function pickHeroSpotlight() {
-    const withPosters = catalogData.filter(m => m && m.poster);
-    if (withPosters.length === 0) return [];
+    const hdPool = catalogData.filter(m => m && typeof m.poster === 'string' && m.poster.startsWith('http'));
+    const pool = hdPool.length >= 6 ? hdPool : catalogData.filter(m => m && m.poster);
+    if (pool.length === 0) return [];
+
     const preferred = [
-        "Whisper of the Heart",
+        "Suzume",
         "Your Name",
-        "Interstellar",
+        "Whisper of the Heart",
+        "Breaking Bad",
+        "Attack on Titan",
         "Cowboy Bebop",
-        "Blade Runner 2049",
         "Spirited Away",
-        "Inception",
-        "Akira"
+        "Stranger Things",
+        "Frieren: Beyond Journey's End",
+        "Dark"
     ];
     const picked = [];
     preferred.forEach(title => {
-        const match = withPosters.find(m => m.title.toLowerCase() === title.toLowerCase());
+        const match = pool.find(m => m.title.toLowerCase() === title.toLowerCase());
         if (match) picked.push(match);
     });
-    for (let i = 0; i < withPosters.length && picked.length < 8; i++) {
-        if (!picked.some(p => p.title === withPosters[i].title)) {
-            picked.push(withPosters[i]);
+    for (let i = 0; i < pool.length && picked.length < 8; i++) {
+        if (!picked.some(p => p.title === pool[i].title)) {
+            picked.push(pool[i]);
         }
     }
     return picked;
@@ -215,7 +220,8 @@ export function goToHeroSlide(idx) {
 function renderPosterCard(m, watchedSet, extraClass = "shelf-card") {
     const safeTitle = escapeAttr(m.title);
     const isWatched = watchedSet.has(m.title.toLowerCase());
-    const typeLabel = m.is_movie ? "MOVIE" : "ANIME";
+    const isSeries = m.is_movie && (m.tags || []).includes("series");
+    const typeLabel = isSeries ? "SERIES" : (m.is_movie ? "MOVIE" : "ANIME");
     const typeClass = m.is_movie ? "movie-badge" : "";
 
     return `
@@ -301,7 +307,8 @@ function renderSeeAllContent() {
         inner = `<div class="ranked-list">` + items.map((m, idx) => {
             const safeTitle = escapeAttr(m.title);
             const isSaved = savedSet.has(m.title.toLowerCase());
-            const typeLabel = m.is_movie ? "Movie" : "Anime";
+            const isSeries = m.is_movie && (m.tags || []).includes("series");
+            const typeLabel = isSeries ? "Series" : (m.is_movie ? "Movie" : "Anime");
             return `
                 <div class="ranked-row" onclick="showSimilarTo('${safeTitle}')">
                     <div class="ranked-poster-wrap">
@@ -390,17 +397,20 @@ function renderRecentSearches() {
 function renderTopSearches() {
     const listEl = document.getElementById('top-searches-list');
     if (!listEl) return;
-    const picks = catalogData.slice(0, 12);
+    const hdPicks = catalogData.filter(m => m && typeof m.poster === 'string' && m.poster.startsWith('http') && (m.rating || 0) >= 82);
+    const picks = (hdPicks.length >= 12 ? hdPicks : catalogData).slice(0, 12);
     listEl.innerHTML = picks.map(m => {
         const safeTitle = escapeAttr(m.title);
+        const isSeries = m.is_movie && (m.tags || []).includes("series");
+        const typeLabel = isSeries ? "Series" : (m.is_movie ? "Movie" : "Anime");
         return `
             <div class="top-search-row" onclick="showSimilarTo('${safeTitle}')">
                 <div class="top-search-thumb">
-                    <img src="${escapeAttr(m.poster || '')}" alt="${safeTitle}" loading="lazy" decoding="async">
+                    <img src="${escapeAttr(m.banner || m.poster || '')}" alt="${safeTitle}" loading="lazy" decoding="async">
                 </div>
                 <div class="top-search-info">
                     <div class="top-search-title">${escapeHtml(m.title)}</div>
-                    <div class="top-search-sub">${escapeHtml(String(m.year || ''))} • ${m.is_movie ? 'Movie' : 'Anime'}</div>
+                    <div class="top-search-sub">${escapeHtml(String(m.year || ''))} • ${typeLabel}</div>
                 </div>
                 <span class="top-search-go">▶</span>
             </div>
@@ -415,7 +425,8 @@ function hasActiveFilters() {
 function getFilteredSearchItems() {
     let items = [...catalogData];
 
-    if (filterFormat === "movies") items = items.filter(m => m.is_movie === true);
+    if (filterFormat === "movies") items = items.filter(m => m.is_movie === true && !(m.tags || []).includes("series"));
+    else if (filterFormat === "series") items = items.filter(m => m.is_movie === true && (m.tags || []).includes("series"));
     else if (filterFormat === "anime") items = items.filter(m => m.is_movie === false);
 
     if (filterGenres.size > 0) {
@@ -485,7 +496,10 @@ export function renderDiscoverGrid() {
 
     if (summaryEl) {
         const pills = [];
-        if (filterFormat !== "all") pills.push(filterFormat === "movies" ? "Movies" : "Anime");
+        if (filterFormat !== "all") {
+            const labelMap = { movies: "Movies", series: "TV Series", anime: "Anime" };
+            pills.push(labelMap[filterFormat] || filterFormat);
+        }
         if (filterSort !== "default") pills.push(`Sort: ${filterSort}`);
         filterGenres.forEach(g => pills.push(g));
         summaryEl.innerHTML = pills.map(p => `<span class="active-filter-tag">${escapeHtml(p)}</span>`).join('');
@@ -567,8 +581,9 @@ function renderFilterModalBody() {
 
     const formats = [
         { id: "all", label: "All" },
+        { id: "anime", label: "Anime" },
         { id: "movies", label: "Movies" },
-        { id: "anime", label: "Anime" }
+        { id: "series", label: "TV Series" }
     ];
     const sorts = [
         { id: "default", label: "Default" },
@@ -661,7 +676,8 @@ function renderDetailOverlay(seed) {
 
     const isWatched = watchedSet.has(seed.title.toLowerCase());
     const isSaved = savedSet.has(seed.title.toLowerCase());
-    const typeLabel = seed.is_movie ? "Movie" : "Anime";
+    const isSeries = seed.is_movie && (seed.tags || []).includes("series");
+    const typeLabel = isSeries ? "TV Series" : (seed.is_movie ? "Movie" : "Anime");
     const safeTitle = escapeAttr(seed.title);
     const trailerUrl = getTrailerUrl(seed);
     const tagsHtml = (seed.categories || []).map(c => `<span class="detail-tag">${escapeHtml(c)}</span>`).join('');
@@ -676,7 +692,7 @@ function renderDetailOverlay(seed) {
         </div>
 
         <div class="detail-hero-banner">
-            <div class="detail-hero-blur" style="background-image:url('${escapeAttr(seed.poster || '')}')"></div>
+            <div class="detail-hero-blur" style="background-image:url('${escapeAttr(seed.banner || seed.poster || '')}')"></div>
             <div class="detail-hero-fade"></div>
             <div class="detail-hero-inner movie-card-label" style="background:transparent;border:none;flex-direction:column;padding:0;margin:0;"
                  data-title="${safeTitle}"
