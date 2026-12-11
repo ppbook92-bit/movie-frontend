@@ -1,117 +1,123 @@
-// Branch: My Library Slide-Out Drawer (Watchlist + Watched History)
+// Branch: Full-Screen My List (All / Plan to Watch / Watched)
 import { getVaultState } from './storage.js';
-import { injectPosters } from './posters.js';
+import { getCatalogData } from './discover.js';
 
-let currentDrawerTab = 'watchlist';
+let activeMyListFilter = 'all'; // all | watchlist | watched
 
-export function updateWatchlistBadge() {
-    const state = getVaultState();
-    const count = (state.watchlist || []).length;
-    const badge = document.getElementById("watchlistCount");
-    if (badge) {
-        badge.textContent = count;
-    }
+function escapeAttr(str) {
+    return (str || "").replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-export function switchDrawerTab(tab) {
-    currentDrawerTab = tab === 'watched' ? 'watched' : 'watchlist';
-    const wlTab = document.getElementById('tab-watchlist');
-    const watchedTab = document.getElementById('tab-watched');
-    if (wlTab) wlTab.classList.toggle('active', currentDrawerTab === 'watchlist');
-    if (watchedTab) watchedTab.classList.toggle('active', currentDrawerTab === 'watched');
+function escapeHtml(str) {
+    return (str || "")
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+
+export function updateWatchlistBadge() {
+    const badge = document.getElementById('watchlistCount');
+    if (!badge) return;
+    const state = getVaultState();
+    const count = (state.watchlist || []).length;
+    badge.textContent = count;
+    badge.style.display = count > 0 ? 'inline-flex' : 'none';
+}
+
+export function setMyListFilter(filter) {
+    activeMyListFilter = filter;
+    ['all', 'watchlist', 'watched'].forEach(f => {
+        const btn = document.getElementById(`mylist-pill-${f}`);
+        if (btn) btn.classList.toggle('active', f === filter);
+    });
     renderWatchlistDrawer();
 }
 
 export function renderWatchlistDrawer() {
-    const container = document.getElementById("watchlist-items");
+    const container = document.getElementById('watchlist-items');
     if (!container) return;
 
     const state = getVaultState();
+    const watchlist = state.watchlist || [];
+    const watchedTitles = state.checkedMovies || [];
+    const catalog = getCatalogData();
+    const catalogMap = new Map(catalog.map(m => [m.title.toLowerCase(), m]));
 
-    if (currentDrawerTab === 'watched') {
-        const watched = [...(state.checkedMovies || [])].reverse();
-        if (watched.length === 0) {
-            container.innerHTML = `
-                <div class="watchlist-empty">
-                    <div style="font-size: 28px; margin-bottom: 8px;">🎬</div>
-                    <div>No watched titles yet.</div>
-                    <div style="font-size: 12px; color: #8b949e; margin-top: 4px;">Tap <b>✓ Seen</b> on any pick to train your taste profile.</div>
-                </div>`;
-            return;
-        }
+    const items = [];
+    const seenKeys = new Set();
 
-        let html = `<div class="watched-count-note">${watched.length} title${watched.length === 1 ? '' : 's'} marked as watched</div>`;
-        watched.forEach(rawTitle => {
-            const safeJsTitle = rawTitle.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-            html += `
-            <div class="watched-row">
-                <span class="watched-title">${rawTitle}</span>
-                <button class="card-btn btn-remove" onclick="undoWatched('${safeJsTitle}')">Undo</button>
-            </div>`;
+    if (activeMyListFilter === 'all' || activeMyListFilter === 'watchlist') {
+        watchlist.forEach(item => {
+            if (!item || !item.title) return;
+            const key = item.title.toLowerCase();
+            if (seenKeys.has(key)) return;
+            seenKeys.add(key);
+            const cat = catalogMap.get(key);
+            items.push({
+                title: item.title,
+                year: item.year || (cat && cat.year) || '',
+                poster: (cat && cat.poster) || item.poster || '',
+                is_movie: cat ? cat.is_movie : Boolean(item.is_movie),
+                status: 'watchlist',
+                inCatalog: Boolean(cat)
+            });
         });
-        container.innerHTML = html;
+    }
+
+    if (activeMyListFilter === 'all' || activeMyListFilter === 'watched') {
+        watchedTitles.forEach(title => {
+            if (!title) return;
+            const key = title.toLowerCase();
+            if (seenKeys.has(key)) return;
+            seenKeys.add(key);
+            const cat = catalogMap.get(key);
+            items.push({
+                title,
+                year: (cat && cat.year) || '',
+                poster: (cat && cat.poster) || '',
+                is_movie: cat ? cat.is_movie : false,
+                status: 'watched',
+                inCatalog: Boolean(cat)
+            });
+        });
+    }
+
+    if (items.length === 0) {
+        const msg = activeMyListFilter === 'watched'
+            ? "No watched titles yet.<br><br>Mark movies or anime as <b>✓ Seen</b> and ChilliPick will never recommend them again."
+            : "Your list is empty.<br><br>Tap <b>+ My List</b> on any movie or anime to save it here.";
+        container.innerHTML = `<div class="watchlist-empty">${msg}</div>`;
         return;
     }
 
-    const list = state.watchlist || [];
-    if (list.length === 0) {
-        container.innerHTML = `
-            <div class="watchlist-empty">
-                <div style="font-size: 28px; margin-bottom: 8px;">🍿</div>
-                <div>Your watchlist is empty.</div>
-                <div style="font-size: 12px; color: #8b949e; margin-top: 4px;">Tap <b>+ Save</b> on any pick to keep it here.</div>
-            </div>`;
-        return;
-    }
+    container.innerHTML = `<div class="poster-grid-2col">` + items.map(m => {
+        const safeTitle = escapeAttr(m.title);
+        const typeLabel = m.is_movie ? "MOVIE" : "ANIME";
+        const clickAction = m.inCatalog ? `showSimilarTo('${safeTitle}')` : `askAIFromDiscover('Tell me more like ${safeTitle}')`;
+        const posterHtml = m.poster
+            ? `<img src="${escapeAttr(m.poster)}" alt="${safeTitle}" loading="lazy" decoding="async">`
+            : `<div class="poster-fallback" style="width:100%;height:100%;border-radius:0;">🎬</div>`;
 
-    let html = "";
-    list.forEach(item => {
-        const rawTitle = item.title || "Unknown";
-        const safeTitle = rawTitle.replace(/"/g, '&quot;');
-        const safeJsTitle = rawTitle.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-        const year = item.year || "N/A";
-        const desc = item.desc || "";
-        const isMovie = item.is_movie !== false;
-        const isMovieStr = isMovie ? "true" : "false";
-        const typeLabel = isMovie ? "Movie" : "Anime";
-        const trailerUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(rawTitle + " " + year + " official trailer")}`;
-
-        html += `
-        <div class="movie-card-label" data-ismovie="${isMovieStr}" data-title="${safeTitle}">
-            <div class="poster-column">
-                <div class="poster-container"></div>
-            </div>
-            <div class="movie-text-content">
-                <div class="card-meta-row">
-                    <span class="type-pill ${isMovie ? 'pill-movie' : 'pill-anime'}">${typeLabel}</span>
-                    <span class="card-year">${year}</span>
+        return `
+            <div class="grid-poster-card" onclick="${clickAction}">
+                <div class="poster-frame">
+                    ${posterHtml}
+                    <span class="poster-badge-tl ${m.is_movie ? 'movie-badge' : ''}">${typeLabel}</span>
+                    ${m.status === 'watched' ? '<span class="poster-badge-seen">✓</span>' : ''}
+                    ${m.year ? `<span class="poster-badge-bl">${escapeHtml(String(m.year))}</span>` : ''}
                 </div>
-                <div class="card-title-line"><b>${rawTitle}</b></div>
-                <div class="card-desc">${desc}</div>
-                <div class="card-actions">
-                    <button class="card-btn btn-watched" onclick="markWatchlistWatched('${safeJsTitle}')">✓ Watched</button>
-                    <a class="card-btn btn-trailer" href="${trailerUrl}" target="_blank" rel="noopener">▶ Trailer</a>
-                    <button class="card-btn btn-remove" onclick="removeFromWatchlist('${safeJsTitle}')">✕</button>
-                </div>
+                <div class="grid-poster-title">${escapeHtml(m.title)}</div>
             </div>
-        </div>`;
-    });
-
-    container.innerHTML = html;
-    setTimeout(injectPosters, 40);
+        `;
+    }).join('') + `</div>`;
 }
 
 export function openWatchlistDrawer() {
-    renderWatchlistDrawer();
-    const overlay = document.getElementById("watchlist-overlay");
-    const drawer = document.getElementById("watchlist-drawer");
-    if (overlay) overlay.classList.add("open");
-    if (drawer) drawer.classList.add("open");
+    if (window.switchAppView) window.switchAppView('mylist');
 }
 
-export function closeWatchlistDrawer() {
-    const overlay = document.getElementById("watchlist-overlay");
-    const drawer = document.getElementById("watchlist-drawer");
-    if (overlay) overlay.classList.remove("open");
-    if (drawer) drawer.classList.remove("open");
+export function closeWatchlistDrawer() {}
+
+export function switchDrawerTab(tab) {
+    setMyListFilter(tab === 'watched' ? 'watched' : 'watchlist');
 }

@@ -45,13 +45,31 @@ import {
     renderWatchlistDrawer,
     openWatchlistDrawer,
     closeWatchlistDrawer,
-    switchDrawerTab
+    switchDrawerTab,
+    setMyListFilter
 } from './branches/watchlist.js';
 import {
     initDiscover,
-    setDiscoverCategory,
-    setDiscoverFormat,
+    getCatalogData,
+    renderHeroCarousel,
+    renderHomeShelves,
+    goToHeroSlide,
+    openSeeAll,
+    closeSeeAll,
+    loadMoreSeeAll,
     handleDiscoverSearch,
+    commitRecentSearch,
+    clearRecentSearches,
+    useRecentSearch,
+    clearSearchInput,
+    pickRandomTitle,
+    openFilterModal,
+    closeFilterModal,
+    toggleFilterFormat,
+    toggleFilterSort,
+    toggleFilterGenre,
+    resetFilters,
+    applyFilters,
     showSimilarTo,
     clearDiscoverSimilar,
     loadMoreDiscover
@@ -68,21 +86,25 @@ const inputElement = document.getElementById("userInput");
 const installBtn = document.getElementById('installBtn');
 const notifyBtn = document.getElementById('notifyBtn');
 
-// 3. View Switcher (Discover vs Ask AI)
+// 3. Bottom Navigation View Switcher (home | search | ai | mylist)
 export function switchAppView(view) {
-    const discoverView = document.getElementById('discover-view');
-    const aiView = document.getElementById('ai-view');
-    const navDiscover = document.getElementById('nav-discover');
-    const navAi = document.getElementById('nav-ai');
+    const normalized = view === 'discover' ? 'home' : view;
+    const views = ['home', 'search', 'ai', 'mylist'];
 
-    const isAI = view === 'ai';
-    if (discoverView) discoverView.classList.toggle('active', !isAI);
-    if (aiView) aiView.classList.toggle('active', isAI);
-    if (navDiscover) navDiscover.classList.toggle('active', !isAI);
-    if (navAi) navAi.classList.toggle('active', isAI);
+    views.forEach(v => {
+        const el = document.getElementById(`${v}-view`);
+        const nav = document.getElementById(`nav-${v}`);
+        if (el) el.classList.toggle('active', v === normalized);
+        if (nav) nav.classList.toggle('active', v === normalized);
+    });
 
-    if (isAI) {
+    if (normalized === 'ai') {
         setTimeout(injectPosters, 50);
+    } else if (normalized === 'mylist') {
+        renderWatchlistDrawer();
+    } else if (normalized === 'search') {
+        const input = document.getElementById('discoverSearch');
+        if (input && !input.value) setTimeout(() => input.focus(), 120);
     }
 }
 
@@ -106,6 +128,21 @@ export function saveMovieExperience(title) {
             : 'Cleared note for this title.';
         status.classList.toggle('saved', Boolean(saved));
     }
+}
+
+export function quickToggleSave(title, btn) {
+    const catalog = getCatalogData();
+    const match = catalog.find(m => m.title.toLowerCase() === (title || "").toLowerCase());
+    const item = match
+        ? { title: match.title, year: match.year, desc: match.desc, is_movie: match.is_movie, poster: match.poster }
+        : { title };
+    const isNowSaved = toggleWatchlist(item, db, licenseKey);
+    if (btn) {
+        btn.classList.toggle('saved', isNowSaved);
+        btn.textContent = isNowSaved ? '✓ My List' : '+ My List';
+    }
+    updateWatchlistBadge();
+    renderWatchlistDrawer();
 }
 
 // 4. User Actions / Coordinators
@@ -181,7 +218,6 @@ export async function send() {
             const firstPart = state.parts[0];
             recordPartShown(firstPart, state);
 
-            // Append rolling conversation memory (last 5 user/assistant exchanges)
             state.chatHistory = state.chatHistory || [];
             state.chatHistory.push({ role: "user", text });
             state.chatHistory.push({
@@ -202,10 +238,7 @@ export async function send() {
     } catch (e) {
         removeTyping(typingId);
         addMessage("Still finding your recommendations... syncing in a few seconds!", "ai", chatContainer);
-
-        setTimeout(() => {
-            window.location.reload(); 
-        }, 8000);
+        setTimeout(() => window.location.reload(), 8000);
     }
 }
 
@@ -289,9 +322,7 @@ export async function deliverNextPart(headerLabel = "Your Recommendations") {
     } catch (e) {
         removeTyping(typingId);
         addMessage("Still loading more picks... syncing in a few seconds!", "ai", chatContainer);
-        setTimeout(() => {
-            window.location.reload(); 
-        }, 8000);
+        setTimeout(() => window.location.reload(), 8000);
     }
 }
 
@@ -306,12 +337,16 @@ export function handleToggleSaveCard(btn) {
         title: card.dataset.title,
         year: card.dataset.year,
         desc: card.dataset.desc,
+        poster: card.dataset.poster || '',
         is_movie: card.dataset.ismovie === "true"
     };
     const isNowSaved = toggleWatchlist(item, db, licenseKey);
     btn.classList.toggle('active', isNowSaved);
-    btn.textContent = isNowSaved ? '★ Saved' : '+ Save';
+    btn.classList.toggle('saved', isNowSaved);
+    btn.textContent = isNowSaved ? '✓ My List' : '+ My List';
     updateWatchlistBadge();
+    renderWatchlistDrawer();
+    renderHeroCarousel();
 }
 
 export function handleToggleWatchedCard(btn) {
@@ -320,17 +355,20 @@ export function handleToggleWatchedCard(btn) {
     const title = card.dataset.title;
     const isNowWatched = toggleWatched(title, db, licenseKey);
     btn.classList.toggle('active', isNowWatched);
+    btn.classList.toggle('saved', isNowWatched);
     btn.textContent = isNowWatched ? '✓ Watched' : '✓ Seen';
     card.classList.toggle('card-is-watched', isNowWatched);
 
     if (isNowWatched) {
         const saveBtn = card.querySelector('.btn-save');
         if (saveBtn) {
-            saveBtn.classList.remove('active');
-            saveBtn.textContent = '+ Save';
+            saveBtn.classList.remove('active', 'saved');
+            saveBtn.textContent = '+ My List';
         }
     }
     updateWatchlistBadge();
+    renderWatchlistDrawer();
+    renderHomeShelves();
 }
 
 export function handleMarkWatchlistWatched(title) {
@@ -369,18 +407,31 @@ function focusLatestRecommendations() {
     if (!chatContainer) return;
     const aiMsgs = chatContainer.querySelectorAll('.msg-ai');
     const lastRec = aiMsgs[aiMsgs.length - 1];
-    if (lastRec) {
-        lastRec.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+    if (lastRec) lastRec.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 // 5. Attach to Window for Full Backward Compatibility
 window.switchAppView = switchAppView;
 window.askAIFromDiscover = askAIFromDiscover;
 window.saveMovieExperience = saveMovieExperience;
-window.setDiscoverCategory = setDiscoverCategory;
-window.setDiscoverFormat = setDiscoverFormat;
+window.quickToggleSave = quickToggleSave;
+window.goToHeroSlide = goToHeroSlide;
+window.openSeeAll = openSeeAll;
+window.closeSeeAll = closeSeeAll;
+window.loadMoreSeeAll = loadMoreSeeAll;
 window.handleDiscoverSearch = handleDiscoverSearch;
+window.commitRecentSearch = commitRecentSearch;
+window.clearRecentSearches = clearRecentSearches;
+window.useRecentSearch = useRecentSearch;
+window.clearSearchInput = clearSearchInput;
+window.pickRandomTitle = pickRandomTitle;
+window.openFilterModal = openFilterModal;
+window.closeFilterModal = closeFilterModal;
+window.toggleFilterFormat = toggleFilterFormat;
+window.toggleFilterSort = toggleFilterSort;
+window.toggleFilterGenre = toggleFilterGenre;
+window.resetFilters = resetFilters;
+window.applyFilters = applyFilters;
 window.showSimilarTo = showSimilarTo;
 window.clearDiscoverSimilar = clearDiscoverSimilar;
 window.loadMoreDiscover = loadMoreDiscover;
@@ -396,6 +447,7 @@ window.toggleWatchedCard = handleToggleWatchedCard;
 window.openWatchlist = openWatchlistDrawer;
 window.closeWatchlist = closeWatchlistDrawer;
 window.switchDrawerTab = switchDrawerTab;
+window.setMyListFilter = setMyListFilter;
 window.markWatchlistWatched = handleMarkWatchlistWatched;
 window.removeFromWatchlist = handleRemoveFromWatchlist;
 window.undoWatched = handleUndoWatched;
@@ -406,15 +458,14 @@ window.addEventListener('load', async () => {
     setupInstallPrompt(installBtn);
     setupNotifyButton(notifyBtn);
 
-    // Auto-sync push subscription with current VAPID keys on boot
     autoSyncSubscription(licenseKey, db);
 
     await syncFromFirebaseOnBoot(db, licenseKey, getVaultState, getDefaultState, saveVaultStateLocally);
     await syncPendingNotifSaves(saveMovieFromNotification, focusLatestRecommendations);
     updateWatchlistBadge();
 
-    // Layer 1 & 2: Load Local-First Discover Grid (0 API tokens)
     await initDiscover();
+    renderWatchlistDrawer();
 
     const state = getVaultState();
     if (state.parts && state.parts.length > 0) {
