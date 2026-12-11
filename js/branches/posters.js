@@ -1,11 +1,12 @@
-// Branch: Poster & Direct Trailer Fetching Engine (AniList GraphQL, iTunes, TVMaze & Local Cache)
+// Branch: Local-First WebP Poster & Direct Trailer Engine
 import { CONFIG } from '../config.js';
 
-const POSTER_CACHE_KEY = 'chillipick_poster_cache_v1';
-const TRAILER_CACHE_KEY = 'chillipick_trailer_cache_v1';
+const POSTER_CACHE_KEY = 'chillipick_poster_cache_v2';
+const TRAILER_CACHE_KEY = 'chillipick_trailer_cache_v2';
 
 let posterCache = {};
 let trailerCache = {};
+const catalogPosterMap = new Map();
 
 try {
     posterCache = JSON.parse(localStorage.getItem(POSTER_CACHE_KEY) || '{}');
@@ -17,6 +18,19 @@ try {
     trailerCache = JSON.parse(localStorage.getItem(TRAILER_CACHE_KEY) || '{}');
 } catch (e) {
     trailerCache = {};
+}
+
+export function registerCatalogPosters(catalog) {
+    if (!Array.isArray(catalog)) return;
+    catalog.forEach((item) => {
+        if (!item || !item.title || !item.poster) return;
+        const titleLow = item.title.trim().toLowerCase();
+        const typePrefix = item.is_movie ? 'm' : 'a';
+        catalogPosterMap.set(`${typePrefix}:${titleLow}`, item.poster);
+        if (!catalogPosterMap.has(`any:${titleLow}`)) {
+            catalogPosterMap.set(`any:${titleLow}`, item.poster);
+        }
+    });
 }
 
 function savePosterCache() {
@@ -90,7 +104,7 @@ export async function injectPosters() {
     labels.forEach(label => {
         label.classList.add('processed');
         const posterContainer = label.querySelector('.poster-container');
-        if (posterContainer) {
+        if (posterContainer && !label.dataset.poster) {
             posterContainer.innerHTML = `<div class="poster-loading">⏳</div>`;
         }
     });
@@ -114,15 +128,23 @@ export async function injectPosters() {
 
         if (!cleanTitle) return;
 
-        const cacheKey = `${isMovieTag ? 'm' : 'a'}:${cleanTitle.toLowerCase()}`;
-        let imgUrl = CONFIG.CUSTOM_POSTERS[cleanTitle] || posterCache[cacheKey];
+        const titleLow = cleanTitle.toLowerCase();
+        const cacheKey = `${isMovieTag ? 'm' : 'a'}:${titleLow}`;
+
+        // 1. Local WebP poster priority (from data-poster or local 916-title catalog)
+        let imgUrl = (label.dataset.poster || "").trim()
+            || catalogPosterMap.get(cacheKey)
+            || catalogPosterMap.get(`any:${titleLow}`)
+            || CONFIG.CUSTOM_POSTERS[cleanTitle]
+            || posterCache[cacheKey];
+
         let trailerId = (label.dataset.trailerid || "").trim() || trailerCache[cacheKey] || "";
 
         if (trailerId) {
             applyDirectTrailerLink(label, trailerId);
         }
 
-        // Fetch poster (and anime trailer ID if missing)
+        // 2. External fallback ONLY for uncataloged AI-chat recommendations
         if (!imgUrl || (!isMovieTag && !trailerId && label.querySelector('.btn-trailer'))) {
             let variant1 = cleanTitle;
             let variant2 = cleanTitle.split(/[:\/–—]/)[0].trim();
@@ -170,6 +192,7 @@ export async function injectPosters() {
         img.alt = cleanTitle;
         img.className = 'poster-img';
         img.loading = 'lazy';
+        img.decoding = 'async';
         img.onerror = () => {
             posterContainer.innerHTML = fallbackHtml;
         };

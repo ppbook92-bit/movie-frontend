@@ -13,8 +13,5 @@ export const CONFIG = {
     PUBLIC_VAPID_KEY: "BGOaPRgOaYe3JmZJs8rnLgEWRwfzvOIudCcBC4QtvX2z4pMiuqx9ititfYp5GHKj2TBawBVPIbX928qzTiX-B4g",
     VAULT_STORAGE_KEY: "ww_vault_v70",
     LICENSE_STORAGE_KEY: "watchworthy_license",
-    CUSTOM_POSTERS: {
-        "The Truman Show": "https://image.tmdb.org/t/p/w500/vuza0WqY239yBHOy12Sa4XgSNXh.jpg",
-        "Dark City": "https://image.tmdb.org/t/p/w500/7aZ8ieN9pU49rE5s0z8J20Uj73A.jpg"
-    }
+    CUSTOM_POSTERS: {}
 };

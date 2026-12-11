@@ -290,6 +290,37 @@ header {
     color: #c9d1d9;
 }
 
+.discover-load-more-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 0 4px;
+}
+
+.discover-count-note {
+    font-size: 12px;
+    color: #8b949e;
+}
+
+.motn-attribution {
+    text-align: center;
+    font-size: 11px;
+    color: #8b949e;
+    padding: 10px 8px 4px;
+    border-top: 1px solid #21262d;
+    margin-top: 4px;
+}
+
+.motn-attribution a {
+    color: #58a6ff;
+    text-decoration: none;
+}
+
+.motn-attribution a:hover {
+    text-decoration: underline;
+}
+
 /* Hero Detail Spotlight (Top-Stacked Poster + Details Below) */
 .discover-detail {
     display: flex;

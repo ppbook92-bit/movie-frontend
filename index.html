@@ -35,7 +35,7 @@
     <section id="discover-view" class="app-view active">
         <div id="discover-browse-wrap">
             <div class="discover-toolbar">
-                <input type="text" id="discoverSearch" class="discover-search" placeholder="Search a title for 'More Like This' (e.g., Your Name)..." oninput="handleDiscoverSearch(this.value)">
+                <input type="text" id="discoverSearch" class="discover-search" placeholder="Search 900+ titles for 'More Like This' (e.g., Your Name)..." oninput="handleDiscoverSearch(this.value)">
                 <div class="mode-toggle" role="group" aria-label="Discover Format Filter">
                     <button class="mode-btn discover-fmt-btn active" onclick="setDiscoverFormat('all', this)">All</button>
                     <button class="mode-btn discover-fmt-btn" onclick="setDiscoverFormat('movies', this)">Movies</button>
@@ -44,6 +44,10 @@
             </div>
             <div id="discover-categories" class="discover-categories"></div>
             <div id="discover-grid" class="discover-grid"></div>
+            <div id="discover-load-more-wrap" class="discover-load-more-wrap"></div>
+            <footer class="motn-attribution">
+                Data and images provided by <a href="https://www.movieofthenight.com/about/api" target="_blank" rel="noopener">Streaming Availability API by Movie of the Night</a>.
+            </footer>
         </div>
 
         <!-- Hero Detail Spotlight + Vertical "More Like This" List -->

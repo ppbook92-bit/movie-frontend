@@ -53,7 +53,8 @@ import {
     setDiscoverFormat,
     handleDiscoverSearch,
     showSimilarTo,
-    clearDiscoverSimilar
+    clearDiscoverSimilar,
+    loadMoreDiscover
 } from './branches/discover.js';
 
 // 1. Initialize Core State & Services
@@ -382,6 +383,7 @@ window.setDiscoverFormat = setDiscoverFormat;
 window.handleDiscoverSearch = handleDiscoverSearch;
 window.showSimilarTo = showSimilarTo;
 window.clearDiscoverSimilar = clearDiscoverSimilar;
+window.loadMoreDiscover = loadMoreDiscover;
 window.setMediaMode = setMediaMode;
 window.pickVibe = pickVibe;
 window.send = send;

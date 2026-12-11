@@ -1,6 +1,6 @@
 // Branch: Local-First Discover (Poster Grid, Categories, Hero Detail & Personal Experience Notes — 0 API Tokens)
 import { getVaultState } from './storage.js';
-import { injectPosters } from './posters.js';
+import { injectPosters, registerCatalogPosters } from './posters.js';
 
 const CATEGORIES = [
     "All",
@@ -10,21 +10,30 @@ const CATEGORIES = [
     "90s Thrillers",
     "Dark Psychological",
     "Hidden Gems",
-    "Emotional Drama"
+    "Emotional Drama",
+    "Action & Adventure",
+    "Crime & Mystery",
+    "Comedy & Feel-Good",
+    "Fantasy",
+    "Horror"
 ];
+
+const PAGE_SIZE = 40;
 
 let catalogData = [];
 let activeCategory = "All";
 let activeFormat = "all"; // all | movies | anime
 let activeSimilarSeed = null;
 let searchQuery = "";
+let visibleLimit = PAGE_SIZE;
 
 export async function loadCatalog() {
     if (catalogData.length > 0) return catalogData;
     try {
-        const res = await fetch('data/catalog.json?v=2');
+        const res = await fetch('data/catalog.json?v=3');
         if (!res.ok) throw new Error("Catalog fetch failed");
         catalogData = await res.json();
+        registerCatalogPosters(catalogData);
     } catch (e) {
         console.log("Catalog load error:", e);
         catalogData = [];
@@ -60,8 +69,13 @@ function scoreSimilarity(seed, candidate) {
     // 3. Shared categories
     const seedCats = new Set(seed.categories || []);
     (candidate.categories || []).forEach(c => {
-        if (seedCats.has(c)) score += 1;
+        if (seedCats.has(c)) score += 2;
     });
+
+    // 4. Same format bonus
+    if (Boolean(seed.is_movie) === Boolean(candidate.is_movie)) {
+        score += 1;
+    }
 
     return score;
 }
@@ -69,7 +83,7 @@ function scoreSimilarity(seed, candidate) {
 function getSimilarItems(seed) {
     return catalogData
         .map(item => ({ item, score: scoreSimilarity(seed, item) }))
-        .filter(x => x.score > 0)
+        .filter(x => x.score > 1)
         .sort((a, b) => b.score - a.score)
         .slice(0, 12)
         .map(x => x.item);
@@ -160,6 +174,7 @@ function renderDetailView(seed) {
                  data-title="${mSafe}"
                  data-year="${escapeAttr(m.year)}"
                  data-desc="${escapeAttr(m.desc)}"
+                 data-poster="${escapeAttr(m.poster || '')}"
                  data-ismovie="${m.is_movie ? 'true' : 'false'}">
                 <div class="similar-thumb" onclick="showSimilarTo('${mSafe}')">
                     <div class="poster-container"></div>
@@ -189,6 +204,7 @@ function renderDetailView(seed) {
              data-title="${safeTitle}"
              data-year="${escapeAttr(seed.year)}"
              data-desc="${escapeAttr(seed.desc)}"
+             data-poster="${escapeAttr(seed.poster || '')}"
              data-ismovie="${seed.is_movie ? 'true' : 'false'}"
              data-trailerid="${escapeAttr(seed.trailer_id || '')}">
             <div class="detail-hero-poster">
@@ -232,7 +248,7 @@ function renderDetailView(seed) {
         </div>
     `;
 
-    setTimeout(injectPosters, 30);
+    setTimeout(injectPosters, 20);
     const discoverView = document.getElementById('discover-view');
     if (discoverView) discoverView.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -241,6 +257,7 @@ export function renderDiscoverGrid() {
     const browseWrap = document.getElementById('discover-browse-wrap');
     const detailEl = document.getElementById('discover-detail');
     const grid = document.getElementById('discover-grid');
+    const loadMoreWrap = document.getElementById('discover-load-more-wrap');
     if (!grid) return;
 
     if (activeSimilarSeed) {
@@ -254,23 +271,26 @@ export function renderDiscoverGrid() {
         detailEl.innerHTML = '';
     }
 
-    const items = getFilteredItems();
+    const allItems = getFilteredItems();
     const state = getVaultState();
     const watchedSet = new Set((state.checkedMovies || []).map(t => t.toLowerCase()));
     const savedSet = new Set((state.watchlist || []).map(m => (m.title || "").toLowerCase()));
 
-    if (items.length === 0) {
+    if (allItems.length === 0) {
         const safeQ = escapeAttr(searchQuery.trim());
         grid.innerHTML = `
             <div class="discover-empty">
-                <p>No local matches for <b>"${searchQuery.trim()}"</b> yet.</p>
+                <p>No local matches for <b>"${escapeHtml(searchQuery.trim())}"</b> yet.</p>
                 <button class="action-btn" onclick="askAIFromDiscover('More movies or anime like ${safeQ}')">
-                    ✨ Ask ChilliPick AI for more like "${searchQuery.trim()}"
+                    ✨ Ask ChilliPick AI for more like "${escapeHtml(searchQuery.trim())}"
                 </button>
             </div>
         `;
+        if (loadMoreWrap) loadMoreWrap.innerHTML = '';
         return;
     }
+
+    const items = allItems.slice(0, visibleLimit);
 
     grid.innerHTML = items.map(m => {
         const isWatched = watchedSet.has(m.title.toLowerCase());
@@ -284,6 +304,7 @@ export function renderDiscoverGrid() {
                  data-title="${safeTitle}"
                  data-year="${escapeAttr(m.year)}"
                  data-desc="${escapeAttr(m.desc)}"
+                 data-poster="${escapeAttr(m.poster || '')}"
                  data-ismovie="${m.is_movie ? 'true' : 'false'}">
                 <div class="discover-poster-wrap" onclick="showSimilarTo('${safeTitle}')" title="Tap to open ${safeTitle}">
                     <div class="poster-container"></div>
@@ -301,18 +322,37 @@ export function renderDiscoverGrid() {
         `;
     }).join('');
 
-    setTimeout(injectPosters, 30);
+    if (loadMoreWrap) {
+        if (items.length < allItems.length) {
+            const remaining = allItems.length - items.length;
+            loadMoreWrap.innerHTML = `
+                <span class="discover-count-note">Showing ${items.length} of ${allItems.length} titles</span>
+                <button type="button" class="action-btn" onclick="loadMoreDiscover()">Load More (+${Math.min(PAGE_SIZE, remaining)})</button>
+            `;
+        } else {
+            loadMoreWrap.innerHTML = `<span class="discover-count-note">Showing all ${allItems.length} titles</span>`;
+        }
+    }
+
+    setTimeout(injectPosters, 20);
+}
+
+export function loadMoreDiscover() {
+    visibleLimit += PAGE_SIZE;
+    renderDiscoverGrid();
 }
 
 export function setDiscoverCategory(cat) {
     activeCategory = cat;
     activeSimilarSeed = null;
+    visibleLimit = PAGE_SIZE;
     renderCategoryPills();
     renderDiscoverGrid();
 }
 
 export function setDiscoverFormat(format, btn) {
     activeFormat = format;
+    visibleLimit = PAGE_SIZE;
     document.querySelectorAll('.discover-fmt-btn').forEach(b => b.classList.remove('active'));
     if (btn) btn.classList.add('active');
     renderDiscoverGrid();
@@ -321,6 +361,7 @@ export function setDiscoverFormat(format, btn) {
 export function handleDiscoverSearch(val) {
     searchQuery = val || "";
     activeSimilarSeed = null;
+    visibleLimit = PAGE_SIZE;
     renderCategoryPills();
     renderDiscoverGrid();
 }
