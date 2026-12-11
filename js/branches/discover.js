@@ -61,10 +61,10 @@ let activeDetailSeed = null;
 export async function loadCatalog() {
     if (catalogData.length > 0) return catalogData;
     try {
-        const res = await fetch('data/catalog.json?v=9');
+        const res = await fetch('data/catalog.json?v=10');
         if (!res.ok) throw new Error("Catalog fetch failed");
         catalogData = await res.json();
-        catalogData.forEach(m => { if (m.poster && !m.poster.startsWith('http') && !m.poster.includes('?')) m.poster += '?v=hd3'; });
+        catalogData.forEach(m => { if (m.poster && !m.poster.startsWith('http') && !m.poster.includes('?')) m.poster += '?v=hd4'; });
         registerCatalogPosters(catalogData);
     } catch (e) {
         console.log("Catalog load error:", e);
